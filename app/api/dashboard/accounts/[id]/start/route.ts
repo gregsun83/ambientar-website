@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { env, isProvider, realConfig } from "@/lib/connect/accounts";
+import { isPlatform } from "@/lib/connect/platforms";
+import { SOCIAL, buildSocialAuthUrl, newPkce, signSocialState, type PermSet } from "@/lib/connect/oauth";
+import { buildAuthUrl, signState } from "@/lib/connect/email-oauth";
+import { demoAccountsAllowed, encKey, mutate, siteUrl } from "@/lib/connect/store";
+
+export const dynamic = "force-dynamic";
+const WHO = { user: "cecilia", agency: "ambientar" };
+
+// "Conectar": sends Cecilia to the platform's own consent screen (real), or to the clearly-labelled simulated one (demo).
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  const base = siteUrl(), { id } = params;
+  if (!isProvider(id)) return NextResponse.json({ error: "unknown_provider" }, { status: 404 });
+  const q = new URL(req.url).searchParams;
+  const set: PermSet = q.get("set") === "messages" ? "messages" : "publish";
+  const back = (code: string) => NextResponse.redirect(`${base}/dashboard/cuentas?c=${id}:${code}`, 303);
+  if (q.get("demo") === "1") return demoAccountsAllowed() ? NextResponse.redirect(`${base}/dashboard/cuentas/demo/${id}?set=${set}`, 303) : back("demo_off");
+
+  const cfg = realConfig(id), key = encKey();
+  if (!cfg.ready || !key) return back("setup_required");
+  const cookie = (name: string, value: string, path: string) => ({ name, value, httpOnly: true, secure: base.startsWith("https"), sameSite: "lax" as const, path, maxAge: 600 });
+  if (id === "whatsapp") {
+    // WhatsApp Cloud API uses server credentials: "connect" verifies them with a read-only call.
+    const e = env();
+    try {
+      const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(e.WHATSAPP_PHONE_NUMBER_ID!)}?fields=verified_name,display_phone_number`, { headers: { Authorization: `Bearer ${e.WHATSAPP_ACCESS_TOKEN}` } });
+      const j = (await r.json().catch(() => ({}))) as { verified_name?: string; display_phone_number?: string };
+      if (!r.ok || !j.verified_name) return back("exchange_failed");
+      mutate((db) => { db.conns.whatsapp = { whatsapp: { name: j.verified_name!, number: j.display_phone_number, at: new Date().toISOString() } }; });
+      return back("connected");
+    } catch { return back("network"); }
+  }
+  if (id === "gmail") {
+    const { state, nonce } = signState({ user: WHO.user, agency: WHO.agency }, key);
+    const pk = newPkce();
+    const res = NextResponse.redirect(buildAuthUrl({ clientId: env().EMAIL_OAUTH_CLIENT_ID!, redirectUri: cfg.redirectUri, state, challenge: pk.challenge }), 303);
+    const c = cookie("amb_oauth_gmail", `${nonce}.${pk.verifier}`, "/api/dashboard/accounts/gmail"); res.cookies.set(c);
+    return res;
+  }
+  if (!isPlatform(id)) return back("unsupported");
+  const { state, nonce } = signSocialState(id, WHO, key, Date.now(), 10 * 60_000, set);
+  const pk = SOCIAL[id].pkce ? newPkce() : null;
+  const res = NextResponse.redirect(buildSocialAuthUrl(id, { clientId: env()[SOCIAL[id].clientEnv[0]]!, redirectUri: cfg.redirectUri, state, challenge: pk?.challenge, set }), 303);
+  res.cookies.set(cookie(`amb_oauth_${id}`, `${nonce}.${pk?.verifier ?? "-"}`, `/api/dashboard/accounts/${id}`));
+  return res;
+}

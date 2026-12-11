@@ -48,3 +48,7 @@ WhatsApp Image*.jpeg
 AMBIENTAR_WEBSITE_SOURCE_BRIEF.md
 
 .vercel
+
+# Cecilia dashboard: local connection store and dev encryption key (never commit)
+/.data/
+.env.local
