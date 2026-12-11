@@ -16,7 +16,7 @@ export function userClient(): SupabaseClient {
   } });
 }
 /** Service-role client: bypasses RLS, so EVERY query made with it must be scoped by an agency id derived from the verified session. */
-export function adminClient(): SupabaseClient {
+export function adminClient() {
   const e = supabaseEnv();
-  return createClient(e.url!, e.secret!, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(e.url!, e.secret!, { db: { schema: "architecture" }, auth: { persistSession: false, autoRefreshToken: false } });
 }
