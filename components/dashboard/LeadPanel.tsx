@@ -47,8 +47,8 @@ export function LeadPanel({ lead }: { lead: Lead }) {
           <Field label="Fecha deseada de inicio"><input type="date" className={input} value={brief.startDate} onChange={(e) => set("startDate", e.target.value)} data-testid="brief-start" /></Field>
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <button type="button" className={btn} data-testid="brief-save" onClick={() => { actions.saveBrief(lead.id, brief); setSaved(true); }}>Guardar datos del proyecto</button>
-          {saved && <span role="status" className="text-sm text-olive" data-testid="brief-saved">Guardado en este navegador.</span>}
+          <button type="button" className={btn} data-testid="brief-save" onClick={async () => { await actions.saveBrief(lead.id, brief); setSaved(true); }}>Guardar datos del proyecto</button>
+          {saved && <span role="status" className="text-sm text-olive" data-testid="brief-saved">Guardado en el servidor.</span>}
         </div>
       </section>
 
@@ -69,7 +69,7 @@ export function LeadPanel({ lead }: { lead: Lead }) {
           <Field label="Fecha y hora"><input type="datetime-local" className={input} value={at} onChange={(e) => setAt(e.target.value)} data-testid="appt-at" /></Field>
           <Field label="Lugar o enlace"><input className={input} value={place} onChange={(e) => setPlace(e.target.value)} data-testid="appt-place" /></Field>
         </div>
-        <button type="button" className={`${btn} mt-4`} disabled={!at} data-testid="appt-add" onClick={() => { actions.addAppointment(lead.id, { kind, at, place, note: "" }); setAt(""); }}>Agendar</button>
+        <button type="button" className={`${btn} mt-4`} disabled={!at} data-testid="appt-add" onClick={async () => { await actions.addAppointment(lead.id, { kind, at, place, note: "" }); setAt(""); }}>Agendar</button>
         <p className="mt-2 text-xs text-charcoal/50">La cita queda registrada en este panel. No se crea ningún evento en un calendario externo ni se avisa al cliente.</p>
       </section>
 

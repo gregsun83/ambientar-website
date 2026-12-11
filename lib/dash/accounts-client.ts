@@ -24,13 +24,14 @@ export interface AccountView {
 export function useAccounts() {
   const [accounts, setAccounts] = useState<AccountView[] | null>(null);
   const [error, setError] = useState("");
+  const [workspace, setWorkspace] = useState<"demo" | "real">("demo");
   const reload = useCallback(async () => {
     try {
       const r = await fetch("/api/dashboard/accounts", { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
-      setAccounts(((await r.json()) as { accounts: AccountView[] }).accounts); setError("");
+      const j = (await r.json()) as { accounts: AccountView[]; workspace: "demo" | "real" }; setAccounts(j.accounts); setWorkspace(j.workspace); setError("");
     } catch { setError("No se pudo leer el estado de las cuentas."); }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  return { accounts, error, reload };
+  return { accounts, error, reload, workspace };
 }

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { parseMetaWebhook } from "@/lib/connect/inbound";
-import { enqueue } from "@/lib/connect/store";
+import { runCommand } from "@/lib/dash/db";
+
+// Real inbound messages always go to the REAL workspace, never the demo one.
+const enqueue = (e: { key: string; channel: "whatsapp" | "instagram" | "facebook"; thread: string; name: string; text: string; at: string; accountId: string; demo: boolean }) => { runCommand("real", { t: "ingest", ...e }); };
 
 export const dynamic = "force-dynamic";
 

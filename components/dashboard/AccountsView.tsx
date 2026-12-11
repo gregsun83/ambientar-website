@@ -17,7 +17,7 @@ const CAP: Record<CapState, { t: string; tone: "sage" | "amber" | "gray" | "dark
 };
 
 export function AccountsView() {
-  const { accounts, error, reload } = useAccounts();
+  const { accounts, error, reload, workspace } = useAccounts();
   const [flash, setFlash] = useState<{ id: string; text: string } | null>(null);
   useEffect(() => {
     const u = new URL(window.location.href), c = u.searchParams.get("c");
@@ -29,15 +29,16 @@ export function AccountsView() {
     <div className="space-y-6">
       <header>
         <h1 className="font-serif text-3xl">Cuentas conectadas</h1>
+        {workspace === "demo" ? <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos de demostración: aquí solo se conectan cuentas de demostración. Cambia a «Datos reales» para conectar cuentas reales.</p> : <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos reales: aquí solo se conectan cuentas reales. El envío y la publicación reales siguen desactivados en el servidor.</p>}
         <p className="max-w-3xl text-sm text-charcoal/70">Conecta las cuentas de AMBIENTAR con el inicio de sesión oficial de cada plataforma. Entras en la pantalla de la propia plataforma y eliges qué permitir; este panel nunca ve tu contraseña. <strong>Publicar</strong> y <strong>Mensajes</strong> son permisos separados.</p>
       </header>
-      <section aria-labelledby="soc" className="space-y-3"><h2 id="soc" className="font-serif text-xl">Redes sociales (publicar)</h2>{social.map((a) => <Card key={a.id} a={a} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
-      <section aria-labelledby="msg" className="space-y-3"><h2 id="msg" className="font-serif text-xl">Mensajería (bandeja de entrada)</h2>{msg.map((a) => <Card key={a.id} a={a} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
+      <section aria-labelledby="soc" className="space-y-3"><h2 id="soc" className="font-serif text-xl">Redes sociales (publicar)</h2>{social.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
+      <section aria-labelledby="msg" className="space-y-3"><h2 id="msg" className="font-serif text-xl">Mensajería (bandeja de entrada)</h2>{msg.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
     </div>
   );
 }
 
-function Card({ a, flash, reload, clear }: { a: AccountView; flash: { id: string; text: string } | null; reload: () => Promise<void>; clear: () => void }) {
+function Card({ a, ws, flash, reload, clear }: { a: AccountView; ws: "demo" | "real"; flash: { id: string; text: string } | null; reload: () => Promise<void>; clear: () => void }) {
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [page, setPage] = useState("");
@@ -58,7 +59,7 @@ function Card({ a, flash, reload, clear }: { a: AccountView; flash: { id: string
         {a.mode === "demo" && <DemoBadge>Cuenta de demostración</DemoBadge>}
         {a.mode === "real" && <Pill tone="dark">Cuenta real</Pill>}
         {a.mode === "none" && <Pill>No conectada</Pill>}
-        {!a.ready && a.mode === "none" && <Pill tone="amber">Pendiente de configuración</Pill>}
+        {ws === "real" && !a.ready && a.mode === "none" && <Pill tone="amber">Pendiente de configuración</Pill>}
         {a.state === "expired" && <Pill tone="red">Acceso vencido: reconecta</Pill>}
       </div>
       {flash?.id === a.id && <p role="status" className="mt-2 rounded-lg bg-sage/20 p-2 text-sm" data-testid={`flash-${a.id}`}>{flash.text}</p>}
@@ -85,9 +86,9 @@ function Card({ a, flash, reload, clear }: { a: AccountView; flash: { id: string
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {a.ready && <a className={connected ? btnGhost : btn} href={startUrl(false)} data-testid={`connect-${a.id}`}>{connected ? "Reconectar" : "Conectar"}</a>}
-        {a.demoAllowed && !(connected && a.mode === "real") && <a className={a.ready ? btnGhost : btn} href={startUrl(true)} data-testid={`connect-demo-${a.id}`}>{connected ? "Reconectar (demostración)" : "Conectar (demostración)"}</a>}
-        {connected && a.state === "connected" && canMessages && a.messages === "off" && <a className={btnGhost} href={startUrl(a.mode === "demo" || !a.ready, "messages") + (a.mode === "demo" || !a.ready ? "&demo=1" : "")} data-testid={`enable-messages-${a.id}`}>Activar mensajes</a>}
+        {ws === "real" && a.ready && <a className={connected ? btnGhost : btn} href={startUrl(false)} data-testid={`connect-${a.id}`}>{connected ? "Reconectar" : "Conectar"}</a>}
+        {ws === "demo" && a.demoAllowed && !(connected && a.mode === "real") && <a className={a.ready ? btnGhost : btn} href={startUrl(true)} data-testid={`connect-demo-${a.id}`}>{connected ? "Reconectar (demostración)" : "Conectar (demostración)"}</a>}
+        {connected && a.state === "connected" && canMessages && a.messages === "off" && <a className={btnGhost} href={startUrl(ws === "demo", "messages")} data-testid={`enable-messages-${a.id}`}>Activar mensajes</a>}
         {connected && (sure
           ? <><span className="text-sm">¿Desconectar esta cuenta?</span><button type="button" className="text-sm font-semibold text-red-700 underline" disabled={busy} onClick={disconnect} data-testid={`disconnect-yes-${a.id}`}>Sí, desconectar</button><button type="button" className="text-sm underline" onClick={() => setSure(false)}>Cancelar</button></>
           : <button type="button" className="text-sm font-semibold text-red-700 underline" onClick={() => setSure(true)} data-testid={`disconnect-${a.id}`}>Desconectar</button>)}

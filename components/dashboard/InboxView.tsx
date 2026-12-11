@@ -1,13 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { actions, useDash } from "@/lib/dash/store";
+import { useEffect, useMemo, useState } from "react";
+import { actions, refresh, useDash } from "@/lib/dash/store";
 import { useAccounts, type AccountView } from "@/lib/dash/accounts-client";
 import { CHANNEL_LABEL, stageLabel, type Conversation, type Lead } from "@/lib/dash/types";
 import { LeadPanel } from "./LeadPanel";
 import { DemoBadge, Loading, Pill, btn, btnGhost, card, fmtDate, input } from "./ui";
-
-interface Inbound { key: string; channel: "whatsapp" | "instagram" | "facebook" | "email"; thread: string; name: string; text: string; at: string; accountId: string; demo: boolean }
 
 export function InboxView() {
   const s = useDash();
@@ -17,14 +15,6 @@ export function InboxView() {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
 
-  const pull = useCallback(async () => {
-    try {
-      const r = await fetch("/api/dashboard/inbox/pull", { cache: "no-store" });
-      if (!r.ok) return;
-      for (const e of ((await r.json()) as { events: Inbound[] }).events) actions.ingest(e);
-    } catch { /* offline: try again on the next tick */ }
-  }, []);
-  useEffect(() => { void pull(); const t = setInterval(pull, 5000); return () => clearInterval(t); }, [pull]);
 
   const convs = useMemo(() => (s?.conversations ?? []).filter((c) => filter === "todas" || c.unread), [s, filter]);
   const active = useMemo(() => s?.conversations.find((c) => c.id === (sel || convs[0]?.id)), [s, sel, convs]);
@@ -44,16 +34,16 @@ export function InboxView() {
       setNote("Enviando…");
       const r = await fetch("/api/dashboard/inbox/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountId: a.id, to: lead?.contact, text: draft }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; reason?: string };
-      if (j.ok) { actions.reply(active.id, draft, "enviado"); setDraft(""); setNote("Enviado por " + a.label + "."); return; }
+      if (j.ok) { void actions.reply(active.id, draft, "enviado"); setDraft(""); setNote("Enviado por " + a.label + "."); return; }
       setNote(`No se envió (${j.reason ?? r.status}). El texto sigue en el cuadro.`); return;
     }
-    actions.reply(active.id, draft, "borrador_demo"); setDraft("");
+    void actions.reply(active.id, draft, "borrador_demo"); setDraft("");
     setNote("Guardado como borrador de demostración. No se envió nada al cliente.");
   }
   async function simulate() {
     if (!demoMsg) return;
     await fetch("/api/dashboard/inbox/simulate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountId: demoMsg.id }) });
-    await pull(); void reload();
+    await refresh(); void reload();
   }
 
   return (

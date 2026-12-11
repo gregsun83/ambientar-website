@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { actions, useDash } from "@/lib/dash/store";
+import { actions, applyServerState, useDash } from "@/lib/dash/store";
 import { useAccounts, type AccountView } from "@/lib/dash/accounts-client";
 import { POST_STATUS_LABEL, type Post, type PostResult } from "@/lib/dash/types";
 import { DemoBadge, Field, Loading, Pill, btn, btnGhost, card, fmtDate, input } from "./ui";
@@ -73,17 +73,17 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
   const limit = Math.min(...[2200, ...targets.map((t) => (t === "facebook" ? 5000 : t === "youtube" ? 5000 : 2200))]);
   const toggle = (id: string) => setTargets((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   const fields = { projectId, title, caption, imageUrl, targets, scheduledFor: when };
-  const save = () => (post ? (actions.savePost({ id: post.id, ...fields }), post.id) : actions.savePost(fields));
+  const save = async (): Promise<string | undefined> => (post ? (await actions.savePost(fields, post.id), post.id) : actions.savePost(fields));
   const valid = title.trim() && caption.trim() && caption.length <= limit;
 
   async function publish() {
     if (!post) return;
     setBusy(true); setMsg("");
     try {
-      const r = await fetch("/api/dashboard/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caption: post.caption, title: post.title, imageUrl: post.imageUrl, targets: post.targets, approved: post.status === "aprobado" }) });
-      const j = (await r.json()) as { results?: PostResult[]; error?: string };
+      const r = await fetch("/api/dashboard/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id }) });
+      const j = (await r.json()) as { results?: PostResult[]; state?: import("@/lib/dash/types").DashState; error?: string };
       if (!r.ok || !j.results) { setMsg(`No se publicó: ${j.error ?? r.status}.`); return; }
-      actions.recordPublish(post.id, j.results);
+      if (j.state) applyServerState(j.state);
       setMsg(j.results.map((x) => `${x.target}: ${x.detail}`).join(" · "));
     } catch { setMsg("No se pudo contactar al servidor. No se publicó nada."); } finally { setBusy(false); }
   }
@@ -91,11 +91,12 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
   return (
     <section className={`${card} space-y-4`} aria-label="Editor de publicación" data-testid="post-editor">
       <div className="flex items-center justify-between"><h2 className="font-serif text-xl">{post ? "Publicación" : "Nueva publicación"}</h2><button type="button" className="text-sm underline" onClick={onClose}>Cerrar</button></div>
-      <Field label="Proyecto del portafolio" hint="Proyectos de ejemplo: se reemplazan por los reales de Cecilia.">
+      <Field label="Proyecto del portafolio" hint={s.portfolio.length ? "Proyectos de ejemplo: se reemplazan por los reales de Cecilia." : "Aún no hay proyectos en el portafolio real: escribe el título y el enlace de la imagen."}>
         <select className={input} value={projectId} onChange={(e) => pickProject(e.target.value)} disabled={locked} data-testid="post-project"><option value="">Seleccionar…</option>{s.portfolio.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       </Field>
       {imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={imageUrl} alt="Vista previa" className="h-40 w-full rounded-lg object-cover" />}
       {imageUrl && s.portfolio.some((p) => p.image === imageUrl) && <p className="text-xs text-charcoal/60"><DemoBadge>DEMO</DemoBadge> Imagen de demostración, no es un proyecto real de Cecilia.</p>}
+      <Field label="Imagen (enlace https público)" hint="Opcional si eliges un proyecto. Las plataformas reales necesitan un enlace público."><input className={input} value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} disabled={locked} placeholder="https://…" data-testid="post-image" /></Field>
       <Field label="Título interno"><input className={input} value={title} onChange={(e) => setTitle(e.target.value)} disabled={locked} data-testid="post-title" /></Field>
       <Field label="Texto de la publicación"><textarea className={`${input} min-h-36`} value={caption} onChange={(e) => setCaption(e.target.value)} disabled={locked} data-testid="post-caption" /></Field>
       <p className={`text-xs ${caption.length > limit ? "text-red-700" : "text-charcoal/50"}`}>{caption.length} / {limit} caracteres</p>
@@ -119,15 +120,15 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
 
       <div className="flex flex-wrap items-center gap-3 border-t border-warmGray/40 pt-4">
         <Pill tone={TONE[status]}>{POST_STATUS_LABEL[status]}</Pill>
-        {!locked && <button type="button" className={btnGhost} disabled={!valid} onClick={() => { const id = save(); if (!post) onCreated(id); setMsg("Borrador guardado en este navegador."); }} data-testid="post-save">Guardar borrador</button>}
-        {(status === "borrador") && <button type="button" className={btn} disabled={!valid} data-testid="post-request-approval" onClick={() => { const id = save(); actions.requestApproval(id); if (!post) onCreated(id); }}>Marcar para aprobación</button>}
+        {!locked && <button type="button" className={btnGhost} disabled={!valid} onClick={async () => { const id = await save(); if (!post && id) onCreated(id); setMsg("Borrador guardado en el servidor."); }} data-testid="post-save">Guardar borrador</button>}
+        {(status === "borrador") && <button type="button" className={btn} disabled={!valid} data-testid="post-request-approval" onClick={async () => { const id = await save(); if (!id) return; await actions.requestApproval(id); if (!post) onCreated(id); }}>Marcar para aprobación</button>}
         {status === "pendiente" && <>
-          <button type="button" className={btn} onClick={() => actions.approve(post!.id)} data-testid="post-approve">Aprobar</button>
-          <button type="button" className={btnGhost} onClick={() => actions.returnToDraft(post!.id)}>Devolver a borrador</button></>}
+          <button type="button" className={btn} onClick={() => void actions.approve(post!.id)} data-testid="post-approve">Aprobar</button>
+          <button type="button" className={btnGhost} onClick={() => void actions.returnToDraft(post!.id)}>Devolver a borrador</button></>}
         {status === "aprobado" && <>
           <button type="button" className={btn} disabled={busy || post!.targets.length === 0} onClick={publish} data-testid="post-publish">{busy ? "Publicando…" : "Publicar en destinos elegidos"}</button>
-          <button type="button" className={btnGhost} onClick={() => actions.returnToDraft(post!.id)}>Retirar aprobación</button></>}
-        {post && status !== "publicado" && <button type="button" className="ml-auto text-sm text-red-700 underline" onClick={() => { if (window.confirm("¿Eliminar esta publicación?")) { actions.deletePost(post.id); onClose(); } }}>Eliminar</button>}
+          <button type="button" className={btnGhost} onClick={() => void actions.returnToDraft(post!.id)}>Retirar aprobación</button></>}
+        {post && status !== "publicado" && <button type="button" className="ml-auto text-sm text-red-700 underline" onClick={() => { if (window.confirm("¿Eliminar esta publicación?")) { void actions.deletePost(post.id); onClose(); } }}>Eliminar</button>}
       </div>
       {status === "aprobado" && post!.approvedAt && <p className="text-xs text-charcoal/60">Aprobada el {fmtDate(post!.approvedAt)}. Cualquier cambio de texto o destinos retira la aprobación.</p>}
       {status === "aprobado" && post!.targets.length === 0 && <p className="text-xs text-red-700">Elige al menos un destino antes de publicar (retira la aprobación para editar).</p>}
