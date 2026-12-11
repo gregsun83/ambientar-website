@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { env, isProvider, viewOf } from "@/lib/connect/accounts";
 import { decryptSecret } from "@/lib/connect/oauth";
-import { getWs } from "@/lib/dash/workspace";
-import { encKey, liveSendEnabled, readDb } from "@/lib/connect/store";
+import { guard } from "@/lib/dash/guard";
+import { repo } from "@/lib/dash/repo";
+import { encKey, liveSendEnabled } from "@/lib/connect/store";
 
 export const dynamic = "force-dynamic";
 const G = "https://graph.facebook.com/v21.0", IG = "https://graph.instagram.com/v21.0";
@@ -10,10 +11,11 @@ const G = "https://graph.facebook.com/v21.0", IG = "https://graph.instagram.com/
 // Sends Cecilia's reply through a REAL connected account. Off unless AMBIENTAR_LIVE_SEND=on. Never used for demo accounts.
 // Adapted from Tony's Meta adapter (Instagram private reply) and Gmail send-only authorization; the Messenger/WhatsApp/Gmail sends here have not run against a real account yet.
 export async function POST(req: Request) {
+  const g = await guard(req); if ("res" in g) return g.res;
   const b = (await req.json().catch(() => null)) as { accountId?: string; to?: string; text?: string } | null;
   if (!b || !isProvider(b.accountId) || !b.to || !b.text?.trim()) return NextResponse.json({ ok: false, reason: "bad_request" }, { status: 400 });
   if (!liveSendEnabled()) return NextResponse.json({ ok: false, reason: "live_send_off" }, { status: 409 });
-  const conn = readDb(getWs()).conns[b.accountId];
+  const conn = (await repo.conns(g.a))[b.accountId];
   if (!conn || conn.demo) return NextResponse.json({ ok: false, reason: "not_connected" }, { status: 409 });
   const v = viewOf(b.accountId, conn), key = encKey() ?? undefined, text = b.text.slice(0, 2000);
   if (v.messages !== "available" && v.messages !== "send_only") return NextResponse.json({ ok: false, reason: "messages_not_authorized" }, { status: 409 });

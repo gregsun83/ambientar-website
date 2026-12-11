@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { isProvider, viewOf } from "@/lib/connect/accounts";
-import { readDb } from "@/lib/connect/store";
-import { runCommand } from "@/lib/dash/db";
-import { getWs } from "@/lib/dash/workspace";
+import { guard } from "@/lib/dash/guard";
+import { repo } from "@/lib/dash/repo";
 
 export const dynamic = "force-dynamic";
 const SAMPLES = [
@@ -12,13 +11,15 @@ const SAMPLES = [
 ];
 // Demo only: files a clearly-labelled sample message into the DEMO workspace as if it had arrived through a connected DEMO account.
 export async function POST(req: Request) {
-  if (getWs() !== "demo") return NextResponse.json({ error: "demo_workspace_only" }, { status: 409 });
+  const g = await guard(req); if ("res" in g) return g.res;
+  const a = g.a;
+  if (a.ws !== "demo") return NextResponse.json({ error: "demo_workspace_only" }, { status: 409 });
   const b = (await req.json().catch(() => ({}))) as { accountId?: string };
   if (!isProvider(b.accountId)) return NextResponse.json({ error: "unknown_provider" }, { status: 404 });
-  const conn = readDb("demo").conns[b.accountId], v = viewOf(b.accountId, conn);
+  const conn = (await repo.conns(a))[b.accountId], v = viewOf(b.accountId, conn);
   if (!conn?.demo || (v.messages !== "available" && v.messages !== "review")) return NextResponse.json({ error: "demo_messaging_not_connected" }, { status: 409 });
   const n = Math.floor(Math.random() * 1e9), s = SAMPLES[n % SAMPLES.length];
   const channel = b.accountId === "whatsapp" ? "whatsapp" : b.accountId === "instagram" ? "instagram" : "facebook";
-  runCommand("demo", { t: "ingest", key: `demo-${Date.now()}-${n}`, channel, thread: `demo-${n % 100000}`, name: s.name, text: s.text, at: new Date().toISOString(), accountId: b.accountId, demo: true });
+  await repo.runCommand(a, { t: "ingest", key: `demo-${Date.now()}-${n}`, channel, thread: `demo-${n % 100000}`, name: s.name, text: s.text, at: new Date().toISOString(), accountId: b.accountId, demo: true });
   return NextResponse.json({ ok: true });
 }

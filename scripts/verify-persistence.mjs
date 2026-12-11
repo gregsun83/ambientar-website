@@ -9,7 +9,7 @@ class Browser { constructor() { this.c = {}; }
     for (const s of r.headers.getSetCookie?.() ?? []) { const [kv] = s.split(";"); const i = kv.indexOf("="); this.c[kv.slice(0, i)] = kv.slice(i + 1); } return r; }
   async cmd(cmd) { return (await this.f("/api/dashboard/state", { method: "POST", body: JSON.stringify({ cmd }) })).json(); }
   async state() { return (await (await this.f("/api/dashboard/state")).json()); }
-  async ws(w) { return (await this.f("/api/dashboard/state", { method: "PUT", body: JSON.stringify({ workspace: w }) })).json(); } }
+  async ws(w) { await this.f("/api/dashboard/state", { method: "PUT", body: JSON.stringify({ workspace: w }) }); return this.state(); } }
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 
 if (phase === "write") {

@@ -52,3 +52,4 @@ AMBIENTAR_WEBSITE_SOURCE_BRIEF.md
 # Cecilia dashboard: local connection store and dev encryption key (never commit)
 /.data/
 .env.local
+/.next-*/

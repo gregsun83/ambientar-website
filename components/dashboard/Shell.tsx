@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { actions, switchWorkspace, useDash, useWorkspace } from "@/lib/dash/store";
+import { actions, switchWorkspace, useDash, useMeta, useWorkspace } from "@/lib/dash/store";
 import { btnGhost } from "./ui";
 
 const NAV = [
@@ -16,6 +16,7 @@ const NAV = [
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const ws = useWorkspace();
+  const meta = useMeta();
   const loaded = useDash() !== null;
   return (
     <div className="min-h-screen bg-offwhite text-charcoal">
@@ -28,10 +29,17 @@ export function Shell({ children }: { children: ReactNode }) {
         <aside className="md:w-56 md:shrink-0">
           <Link href="/" className="mb-1 block font-balgin text-2xl tracking-[0.18em]">AMBIENTAR</Link>
           <p className="mb-4 text-xs text-charcoal/60">Panel de Cecilia Tejada</p>
+          {meta.protected ? (
+            <div className="mb-4 space-y-2 text-xs" data-testid="account-box">
+              <p className="truncate text-charcoal/70" data-testid="signed-in-as">{meta.email}</p>
+              {meta.canDemo && <button type="button" className={`${btnGhost} w-full !min-h-8 text-xs`} onClick={() => void switchWorkspace(ws === "demo" ? "default" : "demo")} data-testid="ws-demo-toggle">{ws === "demo" ? "Volver a datos reales" : "Ver demostración"}</button>}
+              <button type="button" className="w-full text-left underline" data-testid="logout" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/entrar"; }}>Cerrar sesión</button>
+            </div>
+          ) : (
           <div className="mb-4 flex rounded-full border border-charcoal/20 p-0.5 text-xs" role="group" aria-label="Conjunto de datos" data-testid="ws-switch">
             {(["demo", "real"] as const).map((w) => <button key={w} type="button" aria-pressed={ws === w} disabled={!loaded} onClick={() => void switchWorkspace(w)} data-testid={`ws-${w}`}
               className={`flex-1 rounded-full px-2 py-1.5 transition ${ws === w ? "bg-charcoal text-offwhite" : "text-charcoal/70 hover:bg-parchment"}`}>{w === "demo" ? "Demostración" : "Datos reales"}</button>)}
-          </div>
+          </div>)}
           <nav aria-label="Principal" className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
             {NAV.map((n) => {
               const on = n.href === "/dashboard" ? path === n.href : path.startsWith(n.href);

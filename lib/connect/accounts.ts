@@ -1,8 +1,7 @@
 import { isPlatform, type Platform } from "./platforms";
 import { SOCIAL, capabilities, connFromGrant, connectionState, scopesFor, socialConfig, type Grant, type PermSet } from "./oauth";
 import { emailOAuthConfig } from "./email-oauth";
-import type { Workspace } from "../dash/db";
-import { demoAccountsAllowed, encKey, liveSendEnabled, livePublishEnabled, readDb, siteUrl, type StoredConn } from "./store";
+import { demoAccountsAllowed, encKey, liveSendEnabled, livePublishEnabled, siteUrl, type StoredConn } from "./store";
 
 export type ProviderId = Platform | "whatsapp" | "gmail";
 export const PROVIDER_IDS: readonly ProviderId[] = ["facebook", "instagram", "whatsapp", "gmail", "tiktok", "youtube"];
@@ -75,7 +74,7 @@ export function viewOf(id: ProviderId, conn: StoredConn | undefined, now = Date.
     account, pages, scopes, connectedAt, expiresAt, publish, messages, media: MEDIA[id], requested, notes, liveSend: liveSendEnabled(), livePublish: livePublishEnabled(),
   };
 }
-export const allViews = (ws: Workspace) => { const d = readDb(ws); return PROVIDER_IDS.map((id) => viewOf(id, d.conns[id])); };
+export const allViews = (conns: Record<string, StoredConn>) => PROVIDER_IDS.map((id) => viewOf(id, conns[id]));
 
 // ---------------------------------------------------------------- demo accounts: a simulated platform consent, clearly flagged and never calling any platform
 const DEMO_PAGES = [{ id: "demo-page-1", name: "AMBIENTAR Panamá (página demo)", token: "demo-token-1" }, { id: "demo-page-2", name: "Cecilia Tejada Arquitectura (página demo)", token: "demo-token-2" }];

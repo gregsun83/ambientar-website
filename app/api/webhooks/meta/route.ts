@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { parseMetaWebhook } from "@/lib/connect/inbound";
-import { runCommand } from "@/lib/dash/db";
+import { repo } from "@/lib/dash/repo";
+import { systemAccess } from "@/lib/dash/access";
 
 // Real inbound messages always go to the REAL workspace, never the demo one.
-const enqueue = (e: { key: string; channel: "whatsapp" | "instagram" | "facebook"; thread: string; name: string; text: string; at: string; accountId: string; demo: boolean }) => { runCommand("real", { t: "ingest", ...e }); };
+const enqueue = (e: { key: string; channel: "whatsapp" | "instagram" | "facebook"; thread: string; name: string; text: string; at: string; accountId: string; demo: boolean }) => repo.runCommand(systemAccess(), { t: "ingest", ...e });
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,15 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifySig(raw, req.headers.get("x-hub-signature-256"), process.env.META_APP_SECRET ?? "")) return new Response("bad signature", { status: 401 });
   let body: unknown; try { body = JSON.parse(raw); } catch { return new Response("bad json", { status: 400 }); }
-  for (const e of parseMetaWebhook(body)) {
+  for (const e of parseMetaWebhook(body)) {   // authenticated by the provider signature above, independent of any user session
     if (e.kind !== "message") continue;   // comments are not conversations in this milestone
-    enqueue({ key: `${e.platform}:${e.externalId}`, channel: e.platform === "instagram" ? "instagram" : "facebook", thread: e.threadId ?? e.handle, name: e.handle, text: e.text, at: e.receivedAt, accountId: e.platform, demo: false });
+    await enqueue({ key: `${e.platform}:${e.externalId}`, channel: e.platform === "instagram" ? "instagram" : "facebook", thread: e.threadId ?? e.handle, name: e.handle, text: e.text, at: e.receivedAt, accountId: e.platform, demo: false });
   }
   // WhatsApp Cloud API payloads
   const wa = body as { object?: string; entry?: { changes?: { value?: { messages?: { id?: string; from?: string; timestamp?: string; text?: { body?: string } }[]; contacts?: { profile?: { name?: string } }[] } }[] }[] };
   if (wa.object === "whatsapp_business_account") for (const en of wa.entry ?? []) for (const ch of en.changes ?? []) for (const m of ch.value?.messages ?? []) {
     if (!m.id || !m.from || !m.text?.body) continue;
-    enqueue({ key: `wa:${m.id}`, channel: "whatsapp", thread: m.from, name: ch.value?.contacts?.[0]?.profile?.name ?? m.from, text: m.text.body.slice(0, 2000), at: new Date(Number(m.timestamp ?? 0) * 1000 || Date.now()).toISOString(), accountId: "whatsapp", demo: false });
+    await enqueue({ key: `wa:${m.id}`, channel: "whatsapp", thread: m.from, name: ch.value?.contacts?.[0]?.profile?.name ?? m.from, text: m.text.body.slice(0, 2000), at: new Date(Number(m.timestamp ?? 0) * 1000 || Date.now()).toISOString(), accountId: "whatsapp", demo: false });
   }
   return NextResponse.json({ ok: true });
 }
