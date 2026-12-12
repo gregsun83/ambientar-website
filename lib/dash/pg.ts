@@ -5,7 +5,7 @@ import { seedState } from "./seed";
 import type { DashState } from "./types";
 import type { StoredConn } from "../connect/store";
 
-// Postgres (Supabase) data driver. Uses the service-role client, so EVERY call takes the agency id derived from the verified session (see access.ts).
+// Supabase checks the signed-in member and the application credential on each command.
 // State is loaded and saved through two SECURITY DEFINER functions (db/postgres-draft/0001_ambientar_core.sql): dash_load / dash_save.
 // dash_save is atomic and rejects a stale revision, so two browsers editing at once cannot silently overwrite each other: the command is re-applied on the fresh state.
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
@@ -36,7 +36,7 @@ export async function pgReadConns(agency: string): Promise<Record<string, Stored
 }
 export async function pgWriteConns(agency: string, before: Record<string, StoredConn>, after: Record<string, StoredConn>) {
   const changes: Record<string, StoredConn | null> = {};
-  for (const provider of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  for (const provider of Object.keys({ ...before, ...after })) {
     if (JSON.stringify(before[provider]) !== JSON.stringify(after[provider])) {
       changes[provider] = after[provider] ?? null;
     }
