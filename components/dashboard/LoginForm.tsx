@@ -20,7 +20,11 @@ export function LoginForm({ mode }: { mode: "open" | "local" | "supabase" }) {
       <form onSubmit={submit} className={`${card} w-full max-w-md space-y-4`} data-testid="login-form">
         <p className="font-balgin text-2xl tracking-[0.18em]">AMBIENTAR</p>
         <h1 className="font-serif text-2xl">Entrar al panel</h1>
-        {mode === "open" ? <p className="text-sm">El acceso con enlace no está activado: este servidor está en modo de demostración local.</p> : <>
+        {mode === "supabase" ? <>
+          <p className="text-sm">Accede con la cuenta de Google autorizada por AMBIENTAR.</p>
+          {err && <p role="alert">No se pudo verificar el acceso. Vuelve a elegir tu cuenta autorizada.</p>}
+          <a className={btn} href="/api/auth/google">Continuar con Google</a>
+        </> : mode === "open" ? <p className="text-sm">El acceso con enlace no está activado: este servidor está en modo de demostración local.</p> : <>
           <p className="text-sm text-charcoal/70">Escribe tu correo autorizado y te enviaremos un enlace de un solo uso. No hay contraseña.</p>
           {err && <p role="alert" className="rounded-lg bg-red-100 p-2 text-sm text-red-800">El enlace no es válido o ya venció. Pide uno nuevo.</p>}
           <label className="block text-sm"><span className="mb-1 block font-medium">Correo</span><input type="email" required autoComplete="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" /></label>
