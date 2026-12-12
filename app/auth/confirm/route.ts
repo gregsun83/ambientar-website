@@ -17,6 +17,11 @@ export async function GET(req: NextRequest) {
     return res;
   }
   if (mode === "supabase" && supabaseConfigured()) {
+    const code = q.get("code");
+    if (code) {
+      const { error } = await userClient().auth.exchangeCodeForSession(code);
+      return error ? fail() : NextResponse.redirect(`${base}/dashboard`, 303);
+    }
     const hash = q.get("token_hash"); if (!hash) return fail();
     const { error } = await userClient().auth.verifyOtp({ type: "email", token_hash: hash });
     return error ? fail() : NextResponse.redirect(`${base}/dashboard`, 303);   // membership is checked on every request; a user without one sees nothing

@@ -4,7 +4,7 @@
 //  supabase : Supabase Auth magic link + agency_members in Postgres. The hosted path (not connected to any project yet).
 export type AuthMode = "open" | "local" | "supabase";
 export type DataDriver = "sqlite" | "supabase";
-export const authMode = (): AuthMode => { const v = process.env.AMBIENTAR_AUTH_MODE; return v === "local" || v === "supabase" ? v : "open"; };
+export const authMode = (): AuthMode => { if (process.env.VERCEL) return "supabase"; const v = process.env.AMBIENTAR_AUTH_MODE; return v === "local" || v === "supabase" ? v : "open"; };
 export const dataDriver = (): DataDriver => (process.env.AMBIENTAR_DATA === "supabase" ? "supabase" : "sqlite");
 export const isProtected = () => authMode() !== "open";
 /** The one approved owner. Overridable for tests; the default is the address Greg approved for Cecilia. */

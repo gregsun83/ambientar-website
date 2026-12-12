@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { AGENCY_DEMO, AGENCY_REAL, authMode, normEmail } from "../auth/config";
 import { membershipsOfEmail, readSession } from "../auth/local";
-import { adminClient, supabaseConfigured, userClient } from "../auth/supabase";
+import { workspaceCommand, supabaseConfigured, userClient } from "../auth/supabase";
 import type { Workspace } from "./db";
 
 /** Who is calling and which dataset they may touch. Derived on the SERVER from the verified session and membership: nothing here comes from the request body. */
@@ -20,8 +20,15 @@ async function identity(): Promise<{ userId: string; email: string; members: { a
   if (!supabaseConfigured()) return null;
   const { data } = await userClient().auth.getUser();     // getUser() validates the token with Supabase; the cookie alone is never trusted
   const u = data.user; if (!u) return null;
-  const { data: rows } = await adminClient().from("agency_members").select("agency_id, role").eq("user_id", u.id);
-  const members = (rows ?? []).map((r) => ({ agency: String(r.agency_id), role: String(r.role) }));
+  type Member = { agency_id: string; role: string };
+  const members = [];
+  for (const agency of [AGENCY_REAL, AGENCY_DEMO]) {
+    const rows = await workspaceCommand<Member[]>("membership", agency).catch(() => []);
+    if (rows.length) {
+      members.push(...rows.map(row => ({ agency: row.agency_id, role: row.role })));
+      break;
+    }
+  }
   return members.length ? { userId: u.id, email: normEmail(u.email), members } : null;
 }
 

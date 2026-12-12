@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authMode, normEmail, validEmail } from "@/lib/auth/config";
+import { authMode, ownerEmail, normEmail, validEmail } from "@/lib/auth/config";
 import { requestLink } from "@/lib/auth/local";
 import { supabaseConfigured, userClient } from "@/lib/auth/supabase";
 import { siteUrl } from "@/lib/connect/store";
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!o || !h || new URL(o).host !== h) return NextResponse.json({ error: "bad_origin" }, { status: 403 });
   const email = normEmail(((await req.json().catch(() => ({}))) as { email?: string }).email);
   const reply = (extra: Record<string, unknown> = {}) => NextResponse.json({ ok: true, message: "Si el correo está autorizado, enviamos un enlace de acceso.", ...extra }, { headers: { "Cache-Control": "no-store" } });
-  if (!validEmail(email)) return reply();
+  if (!validEmail(email) || (mode === "supabase" && email !== ownerEmail())) return reply();
   if (mode === "local") {
     const r = requestLink(email);
     if (r) {
