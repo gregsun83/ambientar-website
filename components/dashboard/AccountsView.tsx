@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { BufferConnection } from "./BufferConnection";
 import { useAccounts, type AccountView, type CapState } from "@/lib/dash/accounts-client";
 import { DemoBadge, Loading, Pill, btn, btnGhost, card, fmtDate } from "./ui";
 
@@ -29,9 +30,10 @@ export function AccountsView() {
     <div className="space-y-6">
       <header>
         <h1 className="font-serif text-3xl">Cuentas conectadas</h1>
-        {workspace === "demo" ? <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos de demostración: aquí solo se conectan cuentas de demostración. Cambia a «Datos reales» para conectar cuentas reales.</p> : <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos reales: aquí solo se conectan cuentas reales. El envío y la publicación reales siguen desactivados en el servidor.</p>}
+        {workspace === "demo" ? <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos de demostración: aquí solo se conectan cuentas de demostración. Cambia a «Datos reales» para conectar cuentas reales.</p> : <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos reales: aquí solo se conectan cuentas reales.</p>}
         <p className="max-w-3xl text-sm text-charcoal/70">Conecta las cuentas de AMBIENTAR con el inicio de sesión oficial de cada plataforma. Entras en la pantalla de la propia plataforma y eliges qué permitir; este panel nunca ve tu contraseña. <strong>Publicar</strong> y <strong>Mensajes</strong> son permisos separados.</p>
       </header>
+      {workspace === "real" && <BufferConnection />}
       <section aria-labelledby="soc" className="space-y-3"><h2 id="soc" className="font-serif text-xl">Redes sociales (publicar)</h2>{social.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
       <section aria-labelledby="msg" className="space-y-3"><h2 id="msg" className="font-serif text-xl">Mensajería (bandeja de entrada)</h2>{msg.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
     </div>

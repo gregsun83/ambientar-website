@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { actions, applyServerState, useDash } from "@/lib/dash/store";
+import { actions, applyServerState, useDash, useWorkspace } from "@/lib/dash/store";
 import { useAccounts, type AccountView } from "@/lib/dash/accounts-client";
 import { POST_STATUS_LABEL, type Post, type PostResult } from "@/lib/dash/types";
 import { DemoBadge, Field, Loading, Pill, btn, btnGhost, card, fmtDate, input } from "./ui";
 
+const postLabel = (p: Post) => p.results.some(r => r.ok && r.target === "Instagram (Buffer)") ? "Programada en Buffer" : POST_STATUS_LABEL[p.status];
 const TONE = { borrador: "gray", pendiente: "amber", aprobado: "sage", publicado: "dark" } as const;
 
 /** Why an account cannot be chosen for a post, or "" when it can. */
@@ -37,7 +38,7 @@ export function PlannerView() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.imageUrl || "/assets/brand/brand-moodboard.jpg"} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="font-medium">{p.title || "Sin título"}</h2><Pill tone={TONE[p.status]}>{POST_STATUS_LABEL[p.status]}</Pill>{p.demo && <DemoBadge>DEMO · publicación de ejemplo</DemoBadge>}</div>
+                <div className="flex flex-wrap items-center gap-2"><h2 className="font-medium">{p.title || "Sin título"}</h2><Pill tone={TONE[p.status]}>{postLabel(p)}</Pill>{p.demo && <DemoBadge>DEMO · publicación de ejemplo</DemoBadge>}</div>
                 <p className="mt-1 line-clamp-2 text-sm text-charcoal/70">{p.caption}</p>
                 <p className="mt-1 text-xs text-charcoal/50">Destinos: {p.targets.length ? p.targets.join(", ") : "ninguno"}{p.scheduledFor && ` · programada ${p.scheduledFor}`}</p>
                 <button type="button" className="mt-2 text-sm underline" onClick={() => setEditing(p.id)} data-testid="post-open">Abrir</button>
@@ -53,6 +54,9 @@ export function PlannerView() {
 
 function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accounts: AccountView[]; onClose: () => void; onCreated: (id: string) => void }) {
   const s = useDash()!;
+  const workspace = useWorkspace();
+  const [time,setTime] = useState("");
+  const isBuffer = post?.targets.join() === "Instagram (Buffer)";
   const [projectId, setProjectId] = useState(post?.projectId ?? "");
   const [title, setTitle] = useState(post?.title ?? "");
   const [caption, setCaption] = useState(post?.caption ?? "");
@@ -74,18 +78,19 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
   const toggle = (id: string) => setTargets((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   const fields = { projectId, title, caption, imageUrl, targets, scheduledFor: when };
   const save = async (): Promise<string | undefined> => (post ? (await actions.savePost(fields, post.id), post.id) : actions.savePost(fields));
-  const valid = title.trim() && caption.trim() && caption.length <= limit;
+  const valid = (!targets.includes("Instagram (Buffer)") || (when && /^https:\/\//i.test(imageUrl))) && title.trim() && caption.trim() && caption.length <= limit;
 
   async function publish() {
     if (!post) return;
     setBusy(true); setMsg("");
     try {
-      const r = await fetch("/api/dashboard/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id }) });
-      const j = (await r.json()) as { results?: PostResult[]; state?: import("@/lib/dash/types").DashState; error?: string };
+      const r = await fetch(isBuffer ? "/api/dashboard/buffer/schedule" : "/api/dashboard/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id, time }) });
+      const j = (await r.json()) as { message?: string; results?: PostResult[]; state?: import("@/lib/dash/types").DashState; error?: string };
+      if (isBuffer && r.ok && j.state) { applyServerState(j.state); setMsg(j.message || "Consulta la cola de Buffer."); return; }
       if (!r.ok || !j.results) { setMsg(`No se publicó: ${j.error ?? r.status}.`); return; }
       if (j.state) applyServerState(j.state);
       setMsg(j.results.map((x) => `${x.target}: ${x.detail}`).join(" · "));
-    } catch { setMsg("No se pudo contactar al servidor. No se publicó nada."); } finally { setBusy(false); }
+    } catch { setMsg("No se pudo confirmar el resultado. Revisa el destino antes de reintentar."); } finally { setBusy(false); }
   }
 
   return (
@@ -104,10 +109,11 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
       <fieldset disabled={locked}>
         <legend className="mb-1 text-sm font-medium text-charcoal/80">¿Dónde se publicará?</legend>
         <ul className="space-y-1" data-testid="post-targets">
+          {workspace === "real" && <li><label><input type="checkbox" checked={targets.includes("Instagram (Buffer)")} onChange={e => setTargets(e.target.checked ? ["Instagram (Buffer)"] : [])} /> Instagram de Ambientar vía Buffer</label></li>}
           {accounts.filter((a) => a.group === "social").map((a) => { const why = blocked(a); return (
             <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
               <label className={`flex items-center gap-2 ${why ? "opacity-60" : ""}`}>
-                <input type="checkbox" checked={targets.includes(a.id)} disabled={!!why} onChange={() => toggle(a.id)} data-testid={`target-${a.id}`} />
+                <input type="checkbox" checked={targets.includes(a.id)} disabled={!!why || targets.includes("Instagram (Buffer)")} onChange={() => toggle(a.id)} data-testid={`target-${a.id}`} />
                 {a.label}{a.account && ` · ${a.account.name}`}
               </label>
               {a.mode === "demo" && <DemoBadge>cuenta demo</DemoBadge>}
@@ -116,17 +122,18 @@ function PostEditor({ post, accounts, onClose, onCreated }: { post?: Post; accou
             </li>); })}
         </ul>
       </fieldset>
-      <Field label="Fecha prevista (opcional)"><input type="date" className={input} value={when} onChange={(e) => setWhen(e.target.value)} disabled={locked} data-testid="post-date" /></Field>
+      <Field label={targets.includes("Instagram (Buffer)") ? "Fecha para programar en Buffer" : "Fecha prevista (opcional)"}><input type="date" className={input} value={when} onChange={(e) => setWhen(e.target.value)} disabled={locked} data-testid="post-date" /></Field>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-warmGray/40 pt-4">
-        <Pill tone={TONE[status]}>{POST_STATUS_LABEL[status]}</Pill>
+        <Pill tone={TONE[status]}>{post ? postLabel(post) : POST_STATUS_LABEL[status]}</Pill>
         {!locked && <button type="button" className={btnGhost} disabled={!valid} onClick={async () => { const id = await save(); if (!post && id) onCreated(id); setMsg("Borrador guardado en el servidor."); }} data-testid="post-save">Guardar borrador</button>}
         {(status === "borrador") && <button type="button" className={btn} disabled={!valid} data-testid="post-request-approval" onClick={async () => { const id = await save(); if (!id) return; await actions.requestApproval(id); if (!post) onCreated(id); }}>Marcar para aprobación</button>}
         {status === "pendiente" && <>
           <button type="button" className={btn} onClick={() => void actions.approve(post!.id)} data-testid="post-approve">Aprobar</button>
           <button type="button" className={btnGhost} onClick={() => void actions.returnToDraft(post!.id)}>Devolver a borrador</button></>}
         {status === "aprobado" && <>
-          <button type="button" className={btn} disabled={busy || post!.targets.length === 0} onClick={publish} data-testid="post-publish">{busy ? "Publicando…" : "Publicar en destinos elegidos"}</button>
+          {isBuffer && <Field label="Hora de publicación (Panamá)"><input type="time" value={time} onChange={e=>setTime(e.target.value)} /></Field>}
+          <button type="button" className={btn} disabled={busy || post!.targets.length === 0 || (isBuffer && (!time || !post!.scheduledFor || post!.results.some(r=>r.target === "Reserva Buffer")))} onClick={publish} data-testid="post-publish">{busy ? "Publicando…" : isBuffer ? "Programar en Buffer" : "Publicar en destinos elegidos"}</button>
           <button type="button" className={btnGhost} onClick={() => void actions.returnToDraft(post!.id)}>Retirar aprobación</button></>}
         {post && status !== "publicado" && <button type="button" className="ml-auto text-sm text-red-700 underline" onClick={() => { if (window.confirm("¿Eliminar esta publicación?")) { void actions.deletePost(post.id); onClose(); } }}>Eliminar</button>}
       </div>

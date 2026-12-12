@@ -11,6 +11,7 @@ import type { SocialConn } from "./oauth";
 const DIR = path.join(process.cwd(), ".data");
 
 export interface StoredConn {
+  buffer?: { token: string; org: string; channel: string; name: string; automatic: boolean };
   social?: SocialConn;                       // facebook / instagram / tiktok / youtube
   demo?: boolean;                            // simulated account: nothing real behind it
   gmail?: { refresh: string; at: string; email?: string };       // encrypted refresh token, send-only

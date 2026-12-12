@@ -5,7 +5,10 @@ import { stageLabel } from "./types";
 
 import { currentScope, latestScopeEntry, scopeEntry, serviceScopes } from "./scope";
 
+const bufferReserved = (p: Post) => p.results.some(r => r.target === "Reserva Buffer");
 export type Cmd =
+  | { t: "reserveBuffer"; id: string; approvedAt: string }
+  | { t: "finishBuffer"; id: string; ok: boolean; detail: string }
   | { t: "setServiceScope"; id: string; scope: string }
   | { t: "addLead"; name: string; contact: string; channel: Channel }
   | { t: "patchLead"; id: string; patch: Partial<Pick<Lead, "notes" | "name" | "contact">> }
@@ -100,10 +103,17 @@ export function apply(s: DashState, c: Cmd, env: Env): Out {
         updatedAt: now, ...(edited ? { status: "borrador" as const, approvedAt: undefined } : {}) };
       return { state: { ...s, posts: old ? s.posts.map((x) => (x.id === id ? next : x)) : [next, ...s.posts] }, id };
     }
-    case "deletePost": return { state: { ...s, posts: s.posts.filter((p) => p.id !== c.id || p.status === "publicado") } };
+    case "deletePost": return { state: { ...s, posts: s.posts.filter((p) => p.id !== c.id || p.status === "publicado" || bufferReserved(p)) } };
     case "requestApproval": return { state: mapPost(c.id, (p) => (p.status === "borrador" && p.title.trim() && p.caption.trim() ? { ...p, status: "pendiente", updatedAt: now } : p)) };
     case "approve": return { state: mapPost(c.id, (p) => (p.status === "pendiente" ? { ...p, status: "aprobado", approvedAt: now, updatedAt: now } : p)) };
-    case "returnToDraft": return { state: mapPost(c.id, (p) => (p.status === "publicado" ? p : { ...p, status: "borrador", approvedAt: undefined, updatedAt: now })) };
+    case "returnToDraft": return { state: mapPost(c.id, (p) => (p.status === "publicado" || bufferReserved(p) ? p : { ...p, status: "borrador", approvedAt: undefined, updatedAt: now })) };
+    case "reserveBuffer": {
+      const post = s.posts.find(p => p.id === c.id);
+      if (!post || post.status !== "aprobado" || post.approvedAt !== c.approvedAt || bufferReserved(post)) return {state:s};
+      return {id:c.id,state:mapPost(c.id,p => ({...p,results:[...p.results,{target:"Reserva Buffer",mode:"real",at:now,ok:false,detail:"Envío iniciado. Si no aparece la confirmación, revisa la cola de Buffer."}]}))};
+    }
+    case "finishBuffer": return {state:mapPost(c.id,p => ({...p,status:c.ok ? "publicado" : p.status,
+      results:[...p.results.filter(r => r.target !== "Reserva Buffer"),{target:"Instagram (Buffer)",mode:"real",at:now,ok:c.ok,detail:c.detail}]}))};
     case "recordPublish": return { state: mapPost(c.id, (p) => (p.status !== "aprobado" && p.status !== "publicado" ? p : { ...p, results: [...p.results, ...c.results], status: c.results.some((r) => r.ok) ? "publicado" : p.status, updatedAt: now })) };
   }
 }
