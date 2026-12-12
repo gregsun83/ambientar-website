@@ -114,9 +114,13 @@ export function Services() {
           >
             {t.heading}
           </h2>
+          <ul className="mt-6 list-disc space-y-2 pl-5 text-charcoal">
+            {t.scopes.map((scope) => <li key={scope}>{scope}</li>)}
+          </ul>
         </motion.div>
 
         {/* ── Service list — editorial numbered layout ── */}
+        <h2 className="section-label text-olive">{t.specialties}</h2>
         <div className="divide-y divide-warmGray/25">
           {t.items.map((service, i) => (
             <motion.div

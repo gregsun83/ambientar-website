@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { currentScope, serviceScopes } from "@/lib/dash/scope";
 import { actions } from "@/lib/dash/store";
 import { CHANNEL_LABEL, LAND_STATUS, PROJECT_TYPES, STAGES, type Lead, type LandStatus, type StageId } from "@/lib/dash/types";
 import { DemoBadge, Field, Pill, btn, btnGhost, card, fmtDate, input } from "./ui";
@@ -7,6 +8,7 @@ import { DemoBadge, Field, Pill, btn, btnGhost, card, fmtDate, input } from "./u
 /** The lead file: project details, consultation/visit, follow-up and stage. Used in the inbox and in the client list. */
 export function LeadPanel({ lead }: { lead: Lead }) {
   const [brief, setBrief] = useState(lead.brief);
+  const [scopeStatus, setScopeStatus] = useState("");
   const [saved, setSaved] = useState(false);
   const [kind, setKind] = useState<"consulta" | "visita">("consulta");
   const [at, setAt] = useState("");
@@ -40,6 +42,17 @@ export function LeadPanel({ lead }: { lead: Lead }) {
         <h3 id="brief-h" className="mb-3 text-sm font-semibold uppercase tracking-wider text-olive">Datos del proyecto</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Tipo de proyecto"><select className={input} value={brief.type} onChange={(e) => set("type", e.target.value)} data-testid="brief-type"><option value="">Seleccionar…</option>{PROJECT_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
+          <Field label="Alcance del servicio">
+            <select className={input} value={currentScope(lead)} disabled={scopeStatus === "Guardando…"} onChange={async event => {
+              setScopeStatus("Guardando…");
+              const id = await actions.setServiceScope(lead.id, event.target.value);
+              setScopeStatus(id ? "Alcance guardado." : "No se pudo guardar el alcance. Intenta de nuevo.");
+            }}>
+              <option value="">Por definir</option>
+              {serviceScopes.map(scope => <option key={scope}>{scope}</option>)}
+            </select>
+            <span role="status" className="text-xs">{scopeStatus}</span>
+          </Field>
           <Field label="Ubicación del terreno o sitio"><input className={input} value={brief.location} onChange={(e) => set("location", e.target.value)} placeholder="Ej.: Boquete, Chiriquí" data-testid="brief-location" /></Field>
           <Field label="¿Tiene terreno o planos?"><select className={input} value={brief.land} onChange={(e) => set("land", e.target.value as LandStatus)} data-testid="brief-land">{LAND_STATUS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></Field>
           <Field label="Área aproximada (m²)"><input className={input} value={brief.areaM2} onChange={(e) => set("areaM2", e.target.value)} placeholder="Ej.: 180" inputMode="decimal" data-testid="brief-area" /></Field>

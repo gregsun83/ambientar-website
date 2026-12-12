@@ -51,6 +51,7 @@ export function useMeta() { return useSyncExternalStore(subscribe, () => meta, (
 export function applyServerState(s: DashState) { set(workspace, s); }
 
 export const actions = {
+  setServiceScope: (id: string, scope: string) => send({ t: "setServiceScope", id, scope }),
   addLead: (name: string, contact: string, channel: Channel) => send({ t: "addLead", name, contact, channel }),
   patchLead: (id: string, patch: Partial<Pick<Lead, "notes" | "name" | "contact">>) => send({ t: "patchLead", id, patch }),
   saveBrief: (id: string, brief: ProjectBrief) => send({ t: "saveBrief", id, brief }),

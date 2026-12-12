@@ -84,7 +84,9 @@ export const content = {
   services: {
     es: {
       sectionLabel: "Servicios",
-      heading: "Arquitectura completa,\nde principio a fin",
+      heading: "Tres formas de trabajar contigo",
+      scopes: ["Diseño y desarrollo", "Diseño, desarrollo y permisos", "Diseño, desarrollo, permisos y acompañamiento en obra"],
+      specialties: "Áreas de práctica",
       items: [
         {
           key: "diseno",
@@ -96,19 +98,19 @@ export const content = {
           key: "remodelaciones",
           title: "Remodelaciones Residenciales y Comerciales",
           description:
-            "Transformación de espacios con estética y eficiencia. Soluciones llave en mano.",
+            "Diseño de remodelaciones que mejoran la distribución y el uso del espacio.",
         },
         {
           key: "supervision",
-          title: "Supervisión y Gestión de Obra",
+          title: "Acompañamiento en obra",
           description:
             "Acompañamiento técnico integral con transparencia en costos, avances y ejecución.",
         },
         {
           key: "modular",
-          title: "Construcción Modular Sostenible",
+          title: "Diseño modular sostenible",
           description:
-            "Sistemas rápidos, eficientes y de bajo impacto ambiental. Montaje limpio y adaptable.",
+            "Sistemas rápidos, eficientes y de bajo impacto ambiental. Diseño adaptable al sitio.",
         },
         {
           key: "analisis",
@@ -120,7 +122,9 @@ export const content = {
     },
     en: {
       sectionLabel: "Services",
-      heading: "Complete architecture,\nfrom start to finish",
+      heading: "Three ways to work with us",
+      scopes: ["Design and development", "Design, development and permitting", "Design, development, permitting and on-site guidance"],
+      specialties: "Practice areas",
       items: [
         {
           key: "diseno",
@@ -132,19 +136,19 @@ export const content = {
           key: "remodelaciones",
           title: "Residential and Commercial Remodeling",
           description:
-            "Transforming spaces with aesthetics and efficiency. Turnkey solutions.",
+            "Renovation design that improves how a space is laid out and used.",
         },
         {
           key: "supervision",
-          title: "Site Supervision and Project Management",
+          title: "On-site architectural guidance",
           description:
             "Comprehensive technical guidance with transparency in costs, progress, and execution.",
         },
         {
           key: "modular",
-          title: "Sustainable Modular Construction",
+          title: "Sustainable modular design",
           description:
-            "Fast, efficient systems with low environmental impact. Clean, adaptable installation.",
+            "Fast, efficient systems with low environmental impact. Design adapted to the site.",
         },
         {
           key: "analisis",
@@ -251,14 +255,14 @@ export const content = {
     es: {
       tagline:
         "Arquitectura que equilibra estética, innovación y sostenibilidad.",
-      studio: "Estudio de arquitectura y construcción sostenible en Panamá.",
+      studio: "Estudio de arquitectura sostenible en Panamá.",
       copyright: "AMBIENTAR. Todos los derechos reservados.",
       location: "Panama City, Panamá",
     },
     en: {
       tagline:
         "Architecture that balances aesthetics, innovation, and sustainability.",
-      studio: "Architecture and sustainable construction studio in Panama.",
+      studio: "Sustainable architecture studio in Panama.",
       copyright: "AMBIENTAR. All rights reserved.",
       location: "Panama City, Panama",
     },

@@ -3,7 +3,10 @@ import { seedState } from "./seed";
 import type { Appointment, Channel, DashState, Lead, Message, Post, PostResult, ProjectBrief, StageId } from "./types";
 import { stageLabel } from "./types";
 
+import { currentScope, latestScopeEntry, scopeEntry, serviceScopes } from "./scope";
+
 export type Cmd =
+  | { t: "setServiceScope"; id: string; scope: string }
   | { t: "addLead"; name: string; contact: string; channel: Channel }
   | { t: "patchLead"; id: string; patch: Partial<Pick<Lead, "notes" | "name" | "contact">> }
   | { t: "saveBrief"; id: string; brief: ProjectBrief }
@@ -31,7 +34,13 @@ const str = (x: unknown, max = 4000) => (typeof x === "string" ? x.slice(0, max)
 
 export function apply(s: DashState, c: Cmd, env: Env): Out {
   const now = env.now();
-  const log = (l: Lead, text: string): Lead => ({ ...l, updatedAt: now, activity: [{ at: now, text }, ...l.activity].slice(0, 60) });
+  const log = (l: Lead, text: string): Lead => {
+    const activity = [{ at: now, text }, ...l.activity].slice(0, 60);
+    // Keep the current scope when older activity rolls off the timeline.
+    const scope = latestScopeEntry(l.activity);
+    if (scope && !latestScopeEntry(activity)) activity[activity.length - 1] = scope;
+    return { ...l, updatedAt: now, activity };
+  };
   const mapLead = (id: string, fn: (l: Lead) => Lead): DashState => ({ ...s, leads: s.leads.map((l) => (l.id === id ? fn(l) : l)) });
   const mapPost = (id: string, fn: (p: Post) => Post): DashState => ({ ...s, posts: s.posts.map((p) => (p.id === id ? fn(p) : p)) });
 
@@ -44,6 +53,12 @@ export function apply(s: DashState, c: Cmd, env: Env): Out {
       return { state: { ...s, leads: [lead, ...s.leads], conversations: [{ id: env.uid("conv"), leadId: id, channel: c.channel, messages: [], unread: false, demo: env.demo || undefined }, ...s.conversations] }, id };
     }
     case "patchLead": return { state: mapLead(c.id, (l) => ({ ...l, ...(c.patch.notes !== undefined ? { notes: str(c.patch.notes) } : {}), ...(c.patch.name ? { name: str(c.patch.name, 200) } : {}), ...(c.patch.contact !== undefined ? { contact: str(c.patch.contact, 200) } : {}), updatedAt: now })) };
+    case "setServiceScope": {
+      if (c.scope !== "" && !serviceScopes.some(scope => scope === c.scope)) throw new Error("Invalid service scope");
+      const lead = s.leads.find(l => l.id === c.id);
+      if (!lead) return { state: s };
+      return { state: mapLead(c.id, l => currentScope(l) === c.scope ? l : log(l, scopeEntry(c.scope))), id: c.id };
+    }
     case "saveBrief": return { state: mapLead(c.id, (l) => log({ ...l, brief: { type: str(c.brief.type, 100), location: str(c.brief.location, 200), land: c.brief.land, areaM2: str(c.brief.areaM2, 40), budget: str(c.brief.budget, 80), startDate: str(c.brief.startDate, 10) } }, "Datos del proyecto actualizados.")) };
     case "setStage": return { state: mapLead(c.id, (l) => (l.stage === c.stage ? l : log({ ...l, stage: c.stage }, `Etapa: ${stageLabel(c.stage)}.`))) };
     case "setFollowUp": return { state: mapLead(c.id, (l) => log({ ...l, followUp: str(c.date, 10) }, c.date ? `Seguimiento asignado para el ${c.date}.` : "Seguimiento retirado.")) };

@@ -6,7 +6,7 @@ import { repo } from "@/lib/dash/repo";
 
 export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
-const TYPES = new Set(["addLead", "patchLead", "saveBrief", "setStage", "setFollowUp", "addAppointment", "removeAppointment", "markRead", "reply", "savePost", "deletePost", "requestApproval", "approve", "returnToDraft", "resetDemo"]);
+const TYPES = new Set(["setServiceScope", "addLead", "patchLead", "saveBrief", "setStage", "setFollowUp", "addAppointment", "removeAppointment", "markRead", "reply", "savePost", "deletePost", "requestApproval", "approve", "returnToDraft", "resetDemo"]);
 
 // The browser reads its workspace here and changes it only by sending commands. The workspace/agency is derived on the server (access.ts), never taken from the request.
 // `ingest` and `recordPublish` are NOT accepted from the browser: inbound messages come from webhooks / the demo simulator, publication results from the publish route.
