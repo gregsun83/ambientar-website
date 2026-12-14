@@ -123,18 +123,18 @@ export function Services() {
                   aria-expanded={expanded}
                   aria-controls={`scope-description-${i}`}
                   onClick={() => setOpen(expanded ? null : i)}
-                  className="group relative grid min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] [perspective:1400px]"
+                  className="group relative grid min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] overflow-hidden"
                 >
                   <span
-                    className="absolute inset-0 bg-forest motion-safe:transition-transform motion-safe:duration-700 [backface-visibility:hidden]"
-                    style={{ transform: expanded ? "rotateY(0deg)" : "rotateY(-180deg)" }}
+                    className="absolute inset-0 bg-forest motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-in-out"
+                    style={{ transform: expanded ? "translateY(0%)" : "translateY(100%)" }}
                   />
                   <span className="relative flex flex-col justify-end bg-gradient-to-t from-forest-dark via-forest-dark/40 to-transparent p-6 lg:p-9">
                     <span className="flex items-end justify-between gap-4">
                       <span className="font-serif text-[clamp(1.5rem,2.1vw,2rem)] leading-tight">{title}</span>
                       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/65 text-xl font-light group-hover:bg-white/20">{expanded ? "−" : "+"}</span>
                     </span>
-                    <span className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-500 ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                    <span className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-500 motion-safe:ease-in-out ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                       <span id={`scope-description-${i}`} aria-hidden={!expanded} className="overflow-hidden">
                         <span className="mt-5 block border-t border-white/40 pt-5 text-sm leading-relaxed">{body}</span>
                       </span>
