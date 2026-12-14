@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { content } from "@/lib/i18n";
@@ -89,6 +90,7 @@ export function Services() {
   const { lang }  = useLanguage();
   const t         = content.services[lang];
   const reduced   = useReducedMotion();
+  const [open, setOpen] = useState<number | null>(null);
 
   const fadeIn = (delay = 0) => ({
     initial:     { opacity: 0, y: reduced ? 0 : 20 },
@@ -102,22 +104,47 @@ export function Services() {
   });
 
   return (
-    <section id="services" className="bg-offwhite py-28 lg:py-40 px-6">
+    <section id="services" className="bg-offwhite pt-24 pb-16 lg:pb-24 px-6">
       <div className="max-w-7xl mx-auto">
 
-        {/* ── Header ── */}
-        <motion.div {...fadeIn()} className="mb-20 lg:mb-28 max-w-2xl">
-          <p className="section-label text-sage mb-4">{t.sectionLabel}</p>
-          <h2
-            className="font-serif text-charcoal font-light leading-tight whitespace-pre-line"
-            style={{ fontSize: "clamp(1.9rem, 3.8vw, 3.2rem)" }}
-          >
-            {t.heading}
+        <div className="mb-16 lg:mb-24">
+          <p className="section-label mb-4 text-forest">{t.sectionLabel}</p>
+          <h2 className="mb-9 font-serif text-[clamp(2.25rem,4vw,3.75rem)] font-light leading-[1.08] text-charcoal">
+            {t.heading} <em className="text-forest">{t.emphasis}</em>
           </h2>
-          <ul className="mt-6 list-disc space-y-2 pl-5 text-charcoal">
-            {t.scopes.map((scope) => <li key={scope}>{scope}</li>)}
-          </ul>
-        </motion.div>
+          <div className="grid md:grid-cols-3 bg-[url(/assets/scroll-sequence/f10.jpg)] bg-cover bg-center divide-y md:divide-y-0 md:divide-x divide-offwhite">
+            {t.proposals.map((body, i) => {
+              const expanded = open === i;
+              const title = t.scopes[i];
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={`scope-description-${i}`}
+                  onClick={() => setOpen(expanded ? null : i)}
+                  className="group relative grid min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] [perspective:1400px]"
+                >
+                  <span
+                    className="absolute inset-0 bg-forest motion-safe:transition-transform motion-safe:duration-700 [backface-visibility:hidden]"
+                    style={{ transform: expanded ? "rotateY(0deg)" : "rotateY(-180deg)" }}
+                  />
+                  <span className="relative flex flex-col justify-end bg-gradient-to-t from-forest-dark via-forest-dark/40 to-transparent p-6 lg:p-9">
+                    <span className="flex items-end justify-between gap-4">
+                      <span className="font-serif text-[clamp(1.5rem,2.1vw,2rem)] leading-tight">{title}</span>
+                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/65 text-xl font-light group-hover:bg-white/20">{expanded ? "−" : "+"}</span>
+                    </span>
+                    <span className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-500 ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                      <span id={`scope-description-${i}`} aria-hidden={!expanded} className="overflow-hidden">
+                        <span className="mt-5 block border-t border-white/40 pt-5 text-sm leading-relaxed">{body}</span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* ── Service list — editorial numbered layout ── */}
         <h2 className="section-label text-olive">{t.specialties}</h2>

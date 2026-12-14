@@ -84,7 +84,13 @@ export const content = {
   services: {
     es: {
       sectionLabel: "Servicios",
-      heading: "Tres formas de trabajar contigo",
+      heading: "Una propuesta",
+      emphasis: "a tu medida",
+      proposals: [
+        "Estudiamos la orientación del terreno para aprovechar la luz y la ventilación natural. Con tus rutinas en mente, definimos la distribución y desarrollamos los planos arquitectónicos.",
+        "Además de desarrollar los planos, preparamos la documentación y damos seguimiento a los trámites de permisos.",
+        "Tras el diseño, el desarrollo y la gestión de permisos, seguimos a tu lado durante la obra. Aclaramos dudas con tu contratista y revisamos contigo las decisiones de diseño.",
+      ],
       scopes: ["Diseño y desarrollo", "Diseño, desarrollo y permisos", "Diseño, desarrollo, permisos y acompañamiento en obra"],
       specialties: "Áreas de práctica",
       items: [
@@ -122,7 +128,13 @@ export const content = {
     },
     en: {
       sectionLabel: "Services",
-      heading: "Three ways to work with us",
+      heading: "A proposal tailored",
+      emphasis: "to your project",
+      proposals: [
+        "We study how sunlight and breezes move across your site. Your daily routines guide the layout, which we develop into architectural drawings.",
+        "Along with the architectural drawings, we prepare the permit documents and follow up on your applications.",
+        "Our involvement continues beyond design, drawings and permits. During construction, we answer your contractor’s questions and work through design decisions with you.",
+      ],
       scopes: ["Design and development", "Design, development and permitting", "Design, development, permitting and on-site guidance"],
       specialties: "Practice areas",
       items: [
