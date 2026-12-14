@@ -112,7 +112,7 @@ export function Services() {
           <h2 className="mb-9 font-serif text-[clamp(2.25rem,4vw,3.75rem)] font-light leading-[1.08] text-charcoal">
             {t.heading} <em className="text-forest">{t.emphasis}</em>
           </h2>
-          <div className="grid md:grid-cols-3 bg-[url(/assets/scroll-sequence/f10.jpg)] bg-cover bg-center divide-y md:divide-y-0 md:divide-x divide-offwhite">
+          <div className="relative isolate grid md:grid-cols-3 bg-[url(/assets/scroll-sequence/f10.jpg)] bg-cover bg-center before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-r before:from-forest-dark/75 before:to-forest-dark/50 md:before:hidden md:divide-x md:divide-offwhite">
             {t.proposals.map((body, i) => {
               const expanded = open === i;
               const title = t.scopes[i];
@@ -123,14 +123,14 @@ export function Services() {
                   aria-expanded={expanded}
                   aria-controls={`scope-description-${i}`}
                   onClick={() => setOpen(expanded ? null : i)}
-                  className="group relative grid items-stretch min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] overflow-hidden"
+                  className="group relative grid items-stretch min-h-[13rem] after:absolute after:inset-x-6 after:bottom-0 after:h-px after:bg-white/30 last:after:hidden md:after:hidden text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] overflow-hidden"
                 >
                   <span
                     className="absolute inset-0 bg-forest motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-in-out"
                     style={{ transform: expanded ? "translateY(0%)" : "translateY(100%)" }}
                   />
-                  <span className="relative flex flex-col justify-end bg-gradient-to-t from-forest-dark via-forest-dark/40 to-transparent p-6 lg:p-9">
-                    <span className="flex items-end justify-between gap-4">
+                  <span className="relative flex flex-col justify-center md:justify-end md:bg-gradient-to-t from-forest-dark via-forest-dark/40 to-transparent p-6 lg:p-9">
+                    <span className="flex items-center md:items-end justify-between gap-4">
                       <span className="font-serif text-[clamp(1.5rem,2.1vw,2rem)] leading-tight">{title}</span>
                       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/65 text-xl font-light group-hover:bg-white/20">{expanded ? "−" : "+"}</span>
                     </span>
