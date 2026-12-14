@@ -123,7 +123,7 @@ export function Services() {
                   aria-expanded={expanded}
                   aria-controls={`scope-description-${i}`}
                   onClick={() => setOpen(expanded ? null : i)}
-                  className="group relative grid min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] overflow-hidden"
+                  className="group relative grid items-stretch min-h-[18rem] text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:min-h-[26rem] overflow-hidden"
                 >
                   <span
                     className="absolute inset-0 bg-forest motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-in-out"
