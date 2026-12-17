@@ -9,3 +9,5 @@ Code for the studio, four-channel publishing, delivery checks, calendar, inquiri
 ## Then
 Verify campaign generation, 1:1 and 16:9 video, live phone test. See COMPLETION and ACCEPTANCE for gaps.
 Checks: NEXT_DIST_DIR=.next-build npx next build; node scripts/verify-{studio,adoption,regressions,postgres}.mjs
+
+Live check 2026-12-17: ba05252 is the Ready production deployment; /dashboard/estudio 307 (sign-in), /api/inquiry ready:false (form hidden until 0004), worker API answers studio_not_installed.
