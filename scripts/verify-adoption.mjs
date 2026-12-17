@@ -14,7 +14,7 @@ const post = (status, results = [], extra = {}) => ({ id: "p", title: "t", capti
 const res = (target, good, at, mode = "real") => ({ target, ok: good, mode, at, detail: "d" });
 ok(postView(post("borrador"), now).bucket === "borrador" && postView(post("pendiente"), now).bucket === "borrador" && postView(post("aprobado"), now).label === "Aprobada, sin enviar", "drafts, waiting and approved-unsent are drafts");
 ok(postView(post("publicado", [res("Instagram (Buffer)", true, "2026-12-18T15:00:00Z")]), now).bucket === "programada", "a Buffer post due later is scheduled");
-ok(postView(post("publicado", [res("Instagram (Buffer)", true, "2026-12-16T15:00:00Z")]), now).bucket === "publicada", "once due it moves to sent");
+ok(postView(post("publicado", [res("Instagram (Buffer)", true, "2026-12-16T15:00:00Z")]), now).label === "Enviada, sin confirmar", "once due it is unconfirmed, never published by the clock alone");
 ok(postView(post("aprobado", [res("Instagram (Buffer)", false, "2026-12-16T15:00:00Z")]), now).bucket === "problema", "a rejected post is a problem");
 ok(postView(post("borrador", [res("Instagram (Buffer)", false, "2026-12-16T15:00:00Z")]), now).bucket === "borrador", "back in draft it is a draft again");
 ok(postView(post("aprobado", [res("Reserva Buffer", false, "2026-12-16T15:00:00Z")]), now).label === "Por revisar", "unconfirmed send asks to check Buffer");
@@ -64,7 +64,13 @@ try {
 
   const nowId = await make("Ahora", ""); await approve(nowId); r = await send({ postId: nowId, now: true }); c = calls().filter((x) => x.body.query?.includes("createPost")).at(-1).body.variables.input;
   ok(r.body.ok === true && c.mode === "shareNow" && c.dueAt === undefined, "publish now asks Buffer to share immediately, with no date");
-  ok(postView(await A.post(nowId), Date.now() + 1000).bucket === "publicada", "it shows as sent");
+  ok(postView(await A.post(nowId), Date.now() + 1000).label === "Enviada, sin confirmar", "it shows as sent, not yet confirmed");
+  ok(calls().filter((x) => x.body.query?.includes("createPost")).at(-1).body.variables.input.metadata.instagram.shouldShareToFeed === true, "Instagram posts carry the required feed setting");
+  await A.json("/api/dashboard/buffer/status", { method: "POST", body: { postId: nowId } });
+  const sentView = postView(await A.post(nowId));
+  ok(sentView.label === "Publicada (confirmada)", "it is published only after Buffer says sent");
+  r = await A.json("/api/dashboard/buffer/status", { method: "POST", body: { postId: later, cancel: true } });
+  ok(r.status === 200 && (await A.post(later)).status === "borrador", "a scheduled post can be cancelled and returns to drafts");
 
   const bad = await make("RECHAZAR", ""); await approve(bad); r = await send({ postId: bad, now: true });
   ok(r.body.ok === false && postView(await A.post(bad)).bucket === "problema", "a rejection by Buffer shows as a problem, never as published");

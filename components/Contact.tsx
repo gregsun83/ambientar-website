@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { content } from "@/lib/i18n";
+import { InquiryForm } from "@/components/InquiryForm";
 
 const WHATSAPP_NUMBER = "50766029004";
 
@@ -251,6 +252,7 @@ export function Contact() {
                 {t.linkedin}
               </a>
             </motion.div>
+            <InquiryForm lang={lang} />
           </div>
         </div>
       </div>

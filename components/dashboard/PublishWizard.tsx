@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { actions, applyServerState, useDash, useMeta, useWorkspace } from "@/lib/dash/store";
 import { useAccounts } from "@/lib/dash/accounts-client";
 import { useBuffer } from "@/lib/dash/buffer-client";
-import { BUFFER_TARGET, fmtPanama, panamaDate, panamaToday, suggestCaption } from "@/lib/dash/publishing";
+import { bufferTarget, fmtPanama, isVideo, mediaOf, panamaDate, panamaToday, serviceOf, suggestCaption, SERVICES, SERVICE_LABEL } from "@/lib/dash/publishing";
 import { PROJECT_TYPES, type DashState, type Post, type PostResult } from "@/lib/dash/types";
 import { Field, btn, btnGhost, card, input } from "./ui";
 
@@ -48,6 +48,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
   const [time, setTime] = useState("10:00");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [story, setStory] = useState(false);
   const [done, setDone] = useState<{ title: string; text: string; tab?: string } | null>(null);
   const [savedNote, setSavedNote] = useState("");
   const idRef = useRef(post?.id);
@@ -59,27 +60,34 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
     .map((a) => ({ id: a.id as string, label: `${a.label}${a.account ? ` · ${a.account.name}` : ""}`, demo: a.mode === "demo" }));
   const bufferReady = buffer.state === "connected";
   const options = practice ? [{ id: PRACTICE, label: "Instagram @ambientar_arquitectura (práctica)", demo: true }]
-    : [...(bufferReady ? [{ id: BUFFER_TARGET, label: "Instagram @ambientar_arquitectura", demo: false }] : []), ...direct];
+    : [...(bufferReady ? SERVICES.filter((k) => buffer.channels[k]?.automatic).map((k) => ({ id: bufferTarget(k), label: `${SERVICE_LABEL[k]} · ${buffer.channels[k].name}`, demo: false })) : []), ...direct];
   const chosen = options.find((o) => o.id === target) ?? (options.length === 1 ? options[0] : undefined);
-  const canSchedule = practice || chosen?.id === BUFFER_TARGET || (ws === "demo" && !!chosen?.demo);
+  const media = mediaOf({ imageUrl }), service = serviceOf(chosen?.id);
+  const canSchedule = practice || !!service || (ws === "demo" && !!chosen?.demo);
   const when = canSchedule ? mode : "now";
   const future = !!date && !!time && panamaDate(date, time).getTime() > Date.now();
 
   const title = caption.trim().split("\n")[0].slice(0, 60) || "Publicación";
   const fields = { title, caption, imageUrl, targets: chosen ? [chosen.id] : [], scheduledFor: when === "later" ? date : "" };
 
-  async function upload(file?: File) {
-    if (!file) return;
+  async function upload(list?: FileList | null) {
+    const files = Array.from(list ?? []).slice(0, 10);
+    if (!files.length) return;
     setError("");
-    if (file.type.startsWith("video/")) { setError("Por ahora solo se pueden subir fotos. Para un video, publícalo desde la app de Instagram."); return; }
-    setBusy("Preparando la foto…");
+    if (files.some((f) => f.type.startsWith("video/"))) { setError("Los videos se preparan en «Crear contenido»."); return; }
+    const urls: string[] = [];
     try {
-      const blob = await toInstagramJpeg(file);
-      if (practice) { setImageUrl(URL.createObjectURL(blob)); return; }   // practice: the photo never leaves this device
-      const r = await fetch("/api/dashboard/media", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
-      const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!r.ok || !j.url) { setError(j.error ?? "No se pudo subir la foto. Revisa tu internet e inténtalo de nuevo."); return; }
-      setImageUrl(j.url);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setBusy(files.length > 1 ? `Preparando foto ${i + 1} de ${files.length}…` : "Preparando la foto…");
+        const blob = await toInstagramJpeg(file);
+        if (practice) { urls.push(URL.createObjectURL(blob)); continue; }   // practice: the photo never leaves this device
+        const r = await fetch("/api/dashboard/media", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+        const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (!r.ok || !j.url) { setError(j.error ?? "No se pudo subir la foto. Revisa tu internet e inténtalo de nuevo."); return; }
+        urls.push(j.url);
+      }
+      setImageUrl(urls.join(" "));
     } catch { setError("No pudimos abrir esa foto. Prueba con otra (JPG o PNG)."); }
     finally { setBusy(""); }
   }
@@ -109,12 +117,12 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
       await actions.requestApproval(id);
       if (!meta.canApprove) { setDone({ title: "Enviada para aprobación", text: "Cecilia tiene que confirmarla antes de que salga.", tab: "borrador" }); return; }
       await actions.approve(id);
-      if (chosen.id === BUFFER_TARGET) {
-        const r = await fetch("/api/dashboard/buffer/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(when === "now" ? { postId: id, now: true } : { postId: id, time }) });
+      if (service) {
+        const r = await fetch("/api/dashboard/buffer/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: id, story, ...(when === "now" ? { now: true } : { time }) }) });
         const j = (await r.json().catch(() => ({}))) as { state?: DashState; message?: string; error?: string; ok?: boolean };
         if (j.state) applyServerState(j.state);
         if (!r.ok || !j.ok) { setError(`${j.error ?? j.message ?? "No se pudo publicar."} La guardamos en Publicaciones para que la revises.`); return; }
-        setDone(when === "now" ? { title: "¡Enviada a Instagram!", text: "Puede tardar uno o dos minutos en aparecer en tu perfil.", tab: "publicada" }
+        setDone(when === "now" ? { title: `¡Enviada a ${SERVICE_LABEL[service]}!`, text: "Buffer la recibió. En unos minutos toca «Comprobar estado» para confirmar que salió.", tab: "programada" }
           : { title: "¡Programada!", text: `Saldrá el ${whenText} (hora de Panamá).`, tab: "programada" });
         return;
       }
@@ -130,7 +138,9 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
   }
 
   const ready = [!!imageUrl, !!caption.trim() && caption.length <= LIMIT, true, !!chosen, !!chosen && (when === "now" || future)];
-  const photo = imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={imageUrl} alt="Foto elegida" className="max-h-80 w-full rounded-xl object-contain bg-parchment" />;
+  const photo = media.length > 0 && <div className={media.length > 1 ? "flex snap-x gap-2 overflow-x-auto" : ""}>{media.map((m) => isVideo(m)
+    ? <video key={m} src={m} controls playsInline className="max-h-96 w-full rounded-xl bg-parchment" />
+    : /* eslint-disable-next-line @next/next/no-img-element */ <img key={m} src={m} alt="Foto elegida" className={`max-h-80 rounded-xl bg-parchment object-contain ${media.length > 1 ? "w-56 shrink-0 snap-start" : "w-full"}`} />)}</div>;
 
   if (done) return (
     <section className={`${card} mx-auto max-w-xl space-y-4 text-center`} data-testid="wiz-done" data-tour="wiz-done">
@@ -156,12 +166,12 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
 
       <div className={`${card} space-y-4`}>
         {step === 0 && <div className="space-y-3" data-tour="wiz-photo">
-          <h2 className="font-serif text-xl">1. Elige una foto</h2>
+          <h2 className="font-serif text-xl">1. Elige fotos</h2>
           {photo}
-          <label className={`${imageUrl ? btnGhost : btn} w-full cursor-pointer`}>{imageUrl ? "Cambiar la foto" : "Subir foto desde mi teléfono o computadora"}
-            <input type="file" accept="image/*" className="sr-only" data-testid="wiz-file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+          <label className={`${imageUrl ? btnGhost : btn} w-full cursor-pointer`}>{imageUrl ? "Cambiar las fotos" : "Subir fotos desde mi teléfono o computadora"}
+            <input type="file" accept="image/*" multiple className="sr-only" data-testid="wiz-file" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} /></label>
           {(practice || ws === "demo") && <button type="button" className={`${btnGhost} w-full`} onClick={() => setImageUrl(s.portfolio[0]?.image ?? SAMPLE)} data-testid="wiz-sample">Usar una foto de ejemplo</button>}
-          <p className="text-sm text-charcoal/60">Solo fotos. Recortamos los bordes si Instagram lo necesita.</p>
+          <p className="text-sm text-charcoal/60">Puedes elegir hasta 10 fotos para un carrusel. Para videos usa <Link className="underline" href="/dashboard/estudio">Crear contenido</Link>.</p>
           {!practice && <details className="text-sm"><summary className="cursor-pointer text-charcoal/60">Tengo un enlace a la foto</summary>
             <input className={`${input} mt-2`} value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" aria-label="Enlace de la foto" data-testid="wiz-link" /></details>}
         </div>}
@@ -185,7 +195,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
           <h2 className="font-serif text-xl">3. Así se verá</h2>
           <article className="overflow-hidden rounded-xl border border-warmGray/50" data-testid="wiz-preview">
             <p className="px-3 py-2 text-sm font-semibold">ambientar_arquitectura</p>
-            {imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={imageUrl} alt="" className="w-full" />}
+            {photo}
             <p className="whitespace-pre-wrap break-words px-3 py-3 text-sm"><span className="font-semibold">ambientar_arquitectura</span> {caption}</p>
           </article>
         </div>}
@@ -195,6 +205,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
           {options.map((o) => <label key={o.id} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 ${chosen?.id === o.id ? "border-olive bg-sage/15" : "border-warmGray/50"}`}>
             <input type="radio" name="dest" className="h-5 w-5 accent-olive" checked={chosen?.id === o.id} onChange={() => setTarget(o.id)} data-testid="wiz-dest" />
             <span className="font-medium">{o.label}{o.demo && !practice && <span className="block text-xs font-normal text-charcoal/60">Cuenta de demostración: no publica de verdad</span>}</span></label>)}
+          {service === "instagram" && media.length === 1 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-olive" checked={story} onChange={(e) => setStory(e.target.checked)} />Publicar como historia</label>}
           {!practice && !bufferReady && ws === "real" && <Disconnected state={buffer.state} />}
           {!options.length && ws === "demo" && <p className="rounded-xl bg-amber-100 p-4 text-sm" data-testid="wiz-nodest">En la demostración todavía no hay ninguna cuenta conectada. <Link className="underline" href="/dashboard/cuentas">Conectar una cuenta de demostración</Link>. Primero guarda el borrador para no perderlo.</p>}
         </div>}
@@ -212,7 +223,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
             {date && !future && <p role="alert" className="col-span-2 text-sm text-red-700">Elige un momento que todavía no haya pasado.</p>}
           </div>}
           <div className="flex gap-3 rounded-xl bg-parchment p-3 text-sm" data-testid="wiz-summary">
-            {imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={imageUrl} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+            {media[0] && !isVideo(media[0]) && /* eslint-disable-next-line @next/next/no-img-element */ <img src={media[0]} alt="" className="h-16 w-16 rounded-lg object-cover" />}
             <p className="min-w-0"><strong>{chosen?.label ?? "Falta elegir dónde"}</strong><br />{when === "now" ? "Se publica ahora" : future ? fmtPanama(panamaDate(date, time).toISOString()) : "Falta elegir día y hora"}<br /><span className="block truncate text-charcoal/60">{title}</span></p>
           </div>
           {meta.canApprove && <p className="text-sm text-charcoal/70">Al tocar el botón apruebas esta publicación tal como la ves.</p>}

@@ -34,11 +34,24 @@ pages = [
                     "Toca <b>Continuar con Google</b> y elige la cuenta de AMBIENTAR.",
                     "En la pantalla de inicio están los cuatro botones principales."],
          fig("01-inicio", "Tu inicio", bottom=0.60)),
-    page("Conectar Instagram (una sola vez)", ["Toca <b>Más</b> y luego <b>Instagram y otras cuentas</b>.",
-                                               "Sigue los cuatro pasos del cuadro. La clave se copia de Buffer y se pega ahí.",
-                                               "Cuando aparezca <b>Cuenta conectada</b>, ya está."],
+    page("Conectar Instagram y TikTok (una sola vez)", ["En <b>Buffer</b>, con tu cuenta, agrega Instagram y, si quieres, TikTok (gratis hasta 3 redes).",
+                                               "En el panel: <b>Más</b> › <b>Instagram y otras cuentas</b>. Sigue los pasos; la clave se copia de Buffer y se pega ahí.",
+                                               "Cada red debe decir <b>Listo para publicar</b>. Si sumas una después, toca <b>Actualizar redes</b>."],
          fig("02-conectar", "Antes", bottom=0.82) + fig("03-conectada", "Conectada", bottom=0.50)),
-    page("Publicar una foto", ["Toca <b>Crear publicación</b> y sube una foto.",
+    page("Crear un video (Reel o TikTok)", ["Toca <b>Crear contenido</b> › <b>Video vertical</b>.",
+                                            "Sube varias fotos o videos cortos y tócalos en el orden que quieras.",
+                                            "Ponle título y toca <b>Crear video</b>."],
+         fig("21-video-pedido", "El pedido", bottom=0.91) + fig("23-video-listo", "Listo para revisar", bottom=0.91),
+         "Si el equipo de la oficina está apagado, el pedido espera y se hace solo cuando se encienda."),
+    page("Crear un carrusel", ["<b>Crear contenido</b> › <b>Carrusel</b>.",
+                               "Elige las fotos. Para antes y después, marca la casilla.",
+                               "Cuando esté listo, toca <b>Revisar y publicar</b>."],
+         fig("24-carrusel-pedido", "El pedido", bottom=0.91) + fig("25-carrusel-listo", "Listo", bottom=0.91)),
+    page("Textos y campañas", ["<b>Textos</b>: cuenta la idea y elige redes e idioma. Tarda de 3 a 10 minutos.",
+                               "<b>Campaña</b>: propone varias semanas; puedes pasarlas al calendario.",
+                               "Lee siempre lo que escribe antes de publicar."],
+         fig("26-textos", "Textos", bottom=0.91) + fig("27-campana", "Campaña", bottom=0.91)),
+    page("Publicar una foto", ["En el inicio toca <b>Publicar una foto ahora</b> y sube una o varias fotos.",
                                "Toca <b>Sugerirme un texto</b> o escribe el tuyo.",
                                "Revisa cómo se verá."],
          fig("04-foto", "1. La foto", bottom=0.75) + fig("05-texto", "2. El texto", bottom=0.82)),
@@ -49,16 +62,19 @@ pages = [
     page("Programar para después", ["Toca <b>Programar publicación</b> y sigue los mismos pasos.",
                                     "Al final elige el día y la hora (hora de Panamá).",
                                     "Toca <b>Sí, programar</b>."],
-         fig("10-programar", "Día y hora"), "Para cambiar o cancelar una publicación ya programada, hazlo en Buffer."),
+         fig("10-programar", "Día y hora"), "Para cambiar o cancelar: en Programadas toca <b>Cancelar o cambiar fecha</b>."),
     page("¿Qué pasó con mis publicaciones?", ["Toca <b>Publicar</b> abajo.",
                                               "<b>Borradores</b>: sin enviar. <b>Programadas</b>: saldrán a su hora.",
-                                              "<b>Publicadas</b>: ya enviadas; compruébalo en tu perfil de Instagram.",
+                                              "Toca <b>Comprobar estado</b> para saber si de verdad salió. Solo entonces pasa a <b>Publicadas</b>.",
                                               "<b>Con problemas</b>: cada una dice qué hacer."],
          fig("11-programadas", "Programadas", bottom=0.72) + fig("12-publicadas", "Publicadas", bottom=0.75)),
     page("Si dice que Instagram no está conectado", ["No pierdes nada: toca <b>Guardar borrador</b>.",
                                                      "Toca <b>Ver cómo conectarlo</b> y sigue los pasos.",
                                                      "Si no lo consigues, escríbele a Greg."],
          fig("01-inicio", "El aviso amarillo", top=0.58)),
+    page("Calendario y consultas de la web", ["<b>Ver calendario</b> muestra lo programado y publicado.",
+                                              "Las consultas que llegan desde la página aparecen arriba en <b>Clientes</b>: toca <b>Agregar a clientes</b>."],
+         fig("28-calendario", "Calendario", bottom=0.91)),
     page("Clientes y agenda", ["<b>Clientes</b> › <b>Nuevo cliente</b>: nombre y teléfono.",
                                "<b>Agenda</b> › <b>Agendar una cita</b>: cliente, día y hora.",
                                "Lo que viene aparece en tu inicio."],
@@ -86,11 +102,11 @@ figcaption{font-size:.78rem;color:#698453;margin-top:.3rem}
  h1{font-size:25px}h2{font-size:18px}.figs img{max-height:112mm;width:auto;max-width:100%;margin:0 auto}}
 """
 
-index = "".join(f"<li>{t}</li>" for t in ["Entrar", "Conectar Instagram", "Publicar y programar", "Ver lo publicado", "Clientes y agenda", "Practicar"])
+index = "".join(f"<li>{t}</li>" for t in ["Entrar", "Conectar Instagram", "Crear videos, carruseles y textos", "Publicar y programar", "Ver lo publicado", "Clientes y agenda", "Practicar"])
 html = ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<meta name='robots' content='noindex'><title>AMBIENTAR · Guía rápida de tu panel</title><style>{CSS}</style></head><body>"
         "<header><p class='brand'>AMBIENTAR</p><h1>Tu panel, en pocos minutos</h1>"
-        "<p>Cecilia, esta es la guía para publicar en Instagram, organizar tus clientes y ver tu agenda desde el teléfono.</p>"
+        "<p>Cecilia, esta es la guía para crear contenido, publicar, organizar tus clientes y ver tu agenda desde el teléfono.</p>"
         f"<ol>{index}</ol><p class='note'>Las capturas usan datos de ejemplo.</p></header>" + "".join(pages) + "</body></html>")
 
 (OUT / "index.html").write_text(html, encoding="utf-8")

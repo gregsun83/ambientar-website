@@ -7,4 +7,4 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone(); url.pathname = "/_not-found";
   return NextResponse.rewrite(url, { status: 404 });
 }
-export const config = { matcher: ["/dashboard/:path*", "/api/dashboard/:path*", "/api/webhooks/:path*", "/api/auth/:path*", "/auth/:path*", "/entrar"] };
+export const config = { matcher: ["/dashboard/:path*", "/api/dashboard/:path*", "/api/webhooks/:path*", "/api/studio/:path*", "/api/worker/:path*", "/api/auth/:path*", "/auth/:path*", "/entrar"] };

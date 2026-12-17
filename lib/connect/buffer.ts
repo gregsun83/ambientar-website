@@ -1,5 +1,6 @@
 export const instagramHandle = "ambientar_arquitectura";
 export type BufferChannel = { id: string; name: string; service: string; type: string; isDisconnected: boolean };
+export type Channels = Partial<Record<"instagram" | "facebook" | "tiktok" | "youtube", { id: string; name: string; automatic: boolean }>>;
 
 export async function bufferQuery<T>(key: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const response = await fetch("https://api.buffer.com", {
@@ -13,14 +14,22 @@ export async function bufferQuery<T>(key: string, query: string, variables: Reco
   return result.data;
 }
 
-export async function findInstagram(key: string) {
+/** Ambientar's channels in the owner's Buffer. The Instagram one must be @ambientar_arquitectura, which proves this is her account. */
+export async function findChannels(key: string) {
   const { account } = await bufferQuery<{ account: { organizations: { id: string }[] } }>(key, "{ account { organizations { id } } }");
   for (const org of account.organizations) {
     const { channels } = await bufferQuery<{ channels: BufferChannel[] }>(key,
       "query($input: ChannelsInput!) { channels(input: $input) { id name service type isDisconnected } }",
       { input: { organizationId: org.id, filter: { isLocked: false } } });
-    const channel = channels.find(c => c.service === "instagram" && !c.isDisconnected && c.name.replace(/^@/, "").toLowerCase() === instagramHandle);
-    if (channel) return { org: org.id, channel: channel.id, name: instagramHandle, automatic: channel.type !== "profile" };
+    const live = channels.filter((c) => !c.isDisconnected);
+    const ig = live.find((c) => c.service === "instagram" && c.name.replace(/^@/, "").toLowerCase() === instagramHandle);
+    if (!ig) continue;
+    const found: Channels = { instagram: { id: ig.id, name: instagramHandle, automatic: ig.type !== "profile" } };
+    for (const s of ["facebook", "tiktok", "youtube"] as const) {
+      const c = live.find((x) => x.service === s);
+      if (c) found[s] = { id: c.id, name: c.name, automatic: c.type !== "profile" && c.type !== "group" };
+    }
+    return { org: org.id, channel: ig.id, name: instagramHandle, automatic: ig.type !== "profile", channels: found };
   }
   return null;
 }

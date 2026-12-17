@@ -4,6 +4,18 @@ import type { Post } from "./types";
 export const BUFFER_TARGET = "Instagram (Buffer)";
 export const BUFFER_RESERVATION = "Reserva Buffer";
 
+export const DELIVERY = "Entrega Buffer";
+export const SERVICES = ["instagram", "facebook", "tiktok", "youtube"] as const;
+export type Service = (typeof SERVICES)[number];
+export const SERVICE_LABEL: Record<Service, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
+export const bufferTarget = (s: Service) => `${SERVICE_LABEL[s]} (Buffer)`;
+export const serviceOf = (target = ""): Service | undefined => SERVICES.find((s) => target === bufferTarget(s));
+/** A publication's photos or video, in order (stored space-separated). */
+export const mediaOf = (p: { imageUrl: string }) => p.imageUrl.split(/\s+/).filter(Boolean);
+export const isVideo = (url: string) => /\.(mp4|mov)$/i.test(url.split("?")[0]);
+/** Buffer's id for a publication that it accepted. */
+export const bufferId = (p: Post) => [...p.results].reverse().find((r) => r.ok && serviceOf(r.target))?.detail.match(/ID: ([A-Za-z0-9_-]+)/)?.[1];
+
 export type Bucket = "borrador" | "programada" | "publicada" | "problema";
 export const BUCKET_TITLE: Record<Bucket, string> = { borrador: "Borradores", programada: "Programadas", publicada: "Publicadas", problema: "Con problemas" };
 export interface PostView { bucket: Bucket; label: string; tone: "gray" | "sage" | "amber" | "red" | "dark"; help: string; when?: string }
@@ -11,10 +23,16 @@ export interface PostView { bucket: Bucket; label: string; tone: "gray" | "sage"
 export function postView(p: Post, now = Date.now()): PostView {
   if (p.results.some((r) => r.target === BUFFER_RESERVATION))
     return { bucket: "problema", label: "Por revisar", tone: "amber", help: "No recibimos la confirmación. Abre Buffer y mira si aparece en la cola antes de volver a intentarlo, para no publicarla dos veces." };
-  const sent = [...p.results].reverse().find((r) => r.ok && r.target === BUFFER_TARGET);
-  if (sent) return Date.parse(sent.at) > now
-    ? { bucket: "programada", label: "Programada", tone: "sage", when: sent.at, help: "Buffer la publicará a esa hora. Para cambiarla o cancelarla, hazlo en Buffer." }
-    : { bucket: "publicada", label: "Enviada a Instagram", tone: "dark", when: sent.at, help: "Buffer ya tenía que publicarla. Confírmalo en tu perfil de Instagram." };
+  const sent = [...p.results].reverse().find((r) => r.ok && serviceOf(r.target));
+  if (sent) {
+    // what Buffer reported after the fact beats anything we assumed when we sent it
+    const d = [...p.results].reverse().find((r) => r.target === DELIVERY);
+    if (d?.ok) return { bucket: "publicada", label: "Publicada (confirmada)", tone: "dark", when: d.at, help: d.detail };
+    if (d && d.detail.startsWith("No se publicó")) return { bucket: "problema", label: "No se publicó", tone: "red", help: d.detail };
+    return Date.parse(sent.at) > now
+      ? { bucket: "programada", label: "Programada", tone: "sage", when: sent.at, help: "Buffer la publicará a esa hora." }
+      : { bucket: "programada", label: "Enviada, sin confirmar", tone: "amber", when: sent.at, help: "Todavía no sabemos si salió. Toca «Comprobar estado» o mira el perfil." };
+  }
   const last = p.results[p.results.length - 1];
   if (p.status === "publicado") return { bucket: "publicada", label: last?.mode === "demo" ? "Publicada (demostración)" : "Publicada", tone: "dark", when: last?.at, help: last?.mode === "demo" ? "Fue una simulación: no salió nada a internet." : "" };
   if (p.status === "aprobado" && last && !last.ok) return { bucket: "problema", label: "No se publicó", tone: "red", help: last.detail };

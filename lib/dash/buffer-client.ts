@@ -2,22 +2,22 @@
 import { useEffect, useState } from "react";
 import { useMeta, useWorkspace } from "./store";
 
-/** Is Cecilia's Instagram (through Buffer) ready? "unavailable" = this view has no real connection (demo data or local open mode). */
-export interface BufferStatus { state: "loading" | "connected" | "manual" | "none" | "error" | "unavailable" }
+/** Is Cecilia's Instagram (through Buffer) ready, and which other channels did she connect? "unavailable" = no real connection in this view. */
+export interface BufferStatus { state: "loading" | "connected" | "manual" | "none" | "error" | "unavailable"; channels: Record<string, { name: string; automatic: boolean }> }
 export function useBuffer(): BufferStatus {
   const ws = useWorkspace(), meta = useMeta();
-  const [state, setState] = useState<BufferStatus["state"]>("loading");
+  const [status, setStatus] = useState<BufferStatus>({ state: "loading", channels: {} });
   const live = ws === "real" && meta.protected;
   useEffect(() => {
-    if (!live) { setState("unavailable"); return; }
+    if (!live) { setStatus({ state: "unavailable", channels: {} }); return; }
     let on = true;
-    setState("loading");
+    setStatus({ state: "loading", channels: {} });
     fetch("/api/dashboard/buffer", { cache: "no-store" }).then(async (r) => {
       if (!r.ok) throw new Error();
-      const j = (await r.json()) as { name: string | null; automatic: boolean };
-      if (on) setState(!j.name ? "none" : j.automatic ? "connected" : "manual");
-    }).catch(() => { if (on) setState("error"); });
+      const j = (await r.json()) as { name: string | null; automatic: boolean; channels?: BufferStatus["channels"] };
+      if (on) setStatus({ state: !j.name ? "none" : j.automatic ? "connected" : "manual", channels: j.channels ?? {} });
+    }).catch(() => { if (on) setStatus({ state: "error", channels: {} }); });
     return () => { on = false; };
   }, [live]);
-  return { state };
+  return status;
 }

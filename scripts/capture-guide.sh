@@ -44,10 +44,28 @@ ab upload "$(t wiz-file)" "$PHOTO" >/dev/null; w 'img[alt="Foto elegida"]'; go w
 echo "PRACTICE write requests: $(ab network requests | grep -cE '\b(POST|PUT|DELETE|PATCH)\b')"
 echo "PRACTICE all requests:"; ab network requests | grep -E 'api/' | awk '{$1=""; print}' | sort | uniq -c | head
 # The tutorial itself, doing each practice action with the real buttons while the card is open.
-ab open $B/dashboard >/dev/null; w "$(t home-next)"; go tour-open; w "$(t tour-card)"; go tour-next; go tour-next; w "$(t wiz-sample)"
+ab open $B/dashboard >/dev/null; w "$(t home-next)"; go tour-open; w "$(t tour-card)"; go tour-next; go tour-next; go tour-next; w "$(t wiz-sample)"
 go wiz-sample; go wiz-next; w "$(t wiz-suggest)"; go wiz-suggest; shot 20-recorrido-texto; go wiz-next; go wiz-next; go wiz-next; w "$(t wiz-confirm)"; go wiz-confirm; w "$(t wiz-done)"; ab wait 600 >/dev/null
 echo "TOUR after practice: $(ab eval "document.querySelector('[data-testid=tour-card]').dataset.step")"
 go tour-next; go tour-next; go tour-next; ab wait 600 >/dev/null; go tour-next; echo "TOUR closed: $(ab eval "!document.querySelector('[data-testid=tour-card]')")"
+# Content studio: real upload, real worker, real rendered video and carousel.
+ab set viewport 390 844 2 >/dev/null
+W="$(pwd -W 2>/dev/null || pwd)/public/assets/scroll-sequence"
+ab open "$B/dashboard/estudio?tipo=reel" >/dev/null; w "$(t studio-file)"
+ab upload "$(t studio-file)" "$W/f20.jpg" "$W/f21.jpg" "$W/f22.jpg" >/dev/null; ab wait 4000 >/dev/null
+ab fill "$(t studio-project)" "Casa de ejemplo" >/dev/null; ab fill "$(t studio-title)" "Una casa que respira" >/dev/null; shot 21-video-pedido
+go studio-send; w "$(t studio-sent)"; shot 22-video-en-espera
+AMBIENTAR_WORKER_URL=$B AMBIENTAR_WORKER_TOKEN=local-test-worker-token-0123456789 node worker/worker.mjs --once | tail -2
+ab open "$B/dashboard/estudio" >/dev/null; w "$(t job-video)"; ab scrollintoview "$(t job-video)" >/dev/null; ab wait 1500 >/dev/null; shot 23-video-listo
+ab open "$B/dashboard/estudio?tipo=carousel" >/dev/null; w "$(t studio-pick)"
+ab eval "document.querySelectorAll('[data-testid=studio-pick]').forEach(b=>b.click())" >/dev/null; ab fill "$(t studio-title)" "Luz natural" >/dev/null; shot 24-carrusel-pedido
+go studio-send; w "$(t studio-sent)"
+AMBIENTAR_WORKER_URL=$B AMBIENTAR_WORKER_TOKEN=local-test-worker-token-0123456789 node worker/worker.mjs --once | tail -2
+ab open "$B/dashboard/estudio" >/dev/null; w "$(t job-slides)"; ab scrollintoview "$(t job-slides)" >/dev/null; shot 25-carrusel-listo
+ab open "$B/dashboard/estudio?tipo=captions" >/dev/null; w "$(t studio-brief)"; ab fill "$(t studio-brief)" "Idea de cocina con ventilación cruzada y madera certificada. Aún no construida." >/dev/null; shot 26-textos
+ab open "$B/dashboard/estudio?tipo=campaign" >/dev/null; w "$(t studio-brief)"; ab fill "$(t studio-brief)" "Consejos para remodelar pensando en el clima de Panamá." >/dev/null; shot 27-campana
+ab open "$B/dashboard/calendario" >/dev/null; w "$(t calendar)"; shot 28-calendario
+echo "OVERFLOW px: $(ab eval "document.documentElement.scrollWidth - window.innerWidth")"
 # Desktop size, same data
 ab set viewport 1366 850 >/dev/null; ab open $B/dashboard >/dev/null; w "$(t home-next)"; shot 18-escritorio
 ab open "$B/dashboard/social?tab=programada" >/dev/null; w "$(t post-card)"; shot 19-escritorio-publicaciones

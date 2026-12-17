@@ -1,8 +1,9 @@
 "use client";
+import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { actions, useDash } from "@/lib/dash/store";
-import { BUCKET_TITLE, fmtPanama, postView, type Bucket } from "@/lib/dash/publishing";
-import type { Post } from "@/lib/dash/types";
+import { actions, applyServerState, useDash } from "@/lib/dash/store";
+import { bufferId, BUCKET_TITLE, fmtPanama, isVideo, mediaOf, postView, type Bucket } from "@/lib/dash/publishing";
+import type { DashState, Post } from "@/lib/dash/types";
 import { PublishWizard } from "./PublishWizard";
 import { DemoBadge, Loading, Pill, btn, btnGhost, card } from "./ui";
 
@@ -54,16 +55,36 @@ export function PlannerView() {
 
 function Card({ p, v, open }: { p: Post; v: ReturnType<typeof postView>; open: () => void }) {
   const editable = v.bucket === "borrador" || (v.bucket === "problema" && v.label === "No se publicó") || v.label === "Programada (demostración)";
+  const first = mediaOf(p)[0];
+  const link = [...p.results].reverse().find((r) => r.url)?.url;
+  const [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  async function ask(cancel: boolean) {
+    if (cancel && !window.confirm("¿Cancelar esta publicación programada?")) return;
+    setBusy(true); setNote("");
+    try {
+      const r = await fetch("/api/dashboard/buffer/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: p.id, cancel }) });
+      const j = (await r.json().catch(() => ({}))) as { state?: DashState; message?: string; error?: string };
+      if (j.state) applyServerState(j.state);
+      setNote(j.error ?? j.message ?? "");
+    } catch { setNote("No pudimos comprobarlo. Revisa tu internet."); }
+    finally { setBusy(false); }
+  }
   return (
     <article className={`${card} flex gap-4 !p-4`} data-testid="post-card" data-bucket={v.bucket}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={p.imageUrl || "/assets/brand/brand-moodboard.jpg"} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+      <img src={!first ? "/assets/brand/brand-moodboard.jpg" : isVideo(first) ? "/assets/brand/brand-moodboard.jpg" : first} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2"><Pill tone={v.tone}>{v.label}</Pill>{p.demo && <DemoBadge />}</div>
         <p className="mt-1 line-clamp-2 text-sm">{p.caption || p.title || "Sin texto"}</p>
         {v.when && <p className="mt-1 text-sm font-medium">{fmtPanama(v.when)}</p>}
         {!v.when && v.bucket === "programada" && p.scheduledFor && <p className="mt-1 text-sm font-medium">Día {p.scheduledFor}</p>}
         {v.help && <p className="mt-1 text-sm text-charcoal/70">{v.help}</p>}
+        {link && <a className="mt-1 inline-block min-h-10 text-sm font-semibold underline" href={link} target="_blank" rel="noreferrer">Ver la publicación</a>}
+        {bufferId(p) && <div className="mt-2 flex flex-wrap gap-4">
+          <button type="button" className="min-h-10 text-sm font-semibold underline" disabled={busy} onClick={() => ask(false)} data-testid="post-check">{busy ? "Comprobando…" : "Comprobar estado"}</button>
+          {v.label === "Programada" && <button type="button" className="min-h-10 text-sm text-red-700 underline" disabled={busy} onClick={() => ask(true)} data-testid="post-cancel">Cancelar o cambiar fecha</button>}
+        </div>}
+        {note && <p role="status" className="mt-1 text-sm">{note}</p>}
         {editable && <div className="mt-2 flex gap-4">
           <button type="button" className="min-h-10 text-sm font-semibold underline" data-testid="post-open"
             onClick={async () => { if (p.status === "aprobado") await actions.returnToDraft(p.id); open(); }}>{v.bucket === "problema" ? "Corregir y volver a intentar" : "Abrir"}</button>

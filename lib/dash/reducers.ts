@@ -8,6 +8,8 @@ import { currentScope, latestScopeEntry, scopeEntry, serviceScopes } from "./sco
 const bufferReserved = (p: Post) => p.results.some(r => r.target === "Reserva Buffer");
 export type Cmd =
   | { t: "reserveBuffer"; id: string; approvedAt: string }
+  | { t: "deliveryBuffer"; id: string; ok: boolean; at: string; detail: string; url?: string | null }
+  | { t: "cancelBuffer"; id: string }
   | { t: "finishBuffer"; id: string; ok: boolean; detail: string; due?: string }
   | { t: "setServiceScope"; id: string; scope: string }
   | { t: "addLead"; name: string; contact: string; channel: Channel }
@@ -98,7 +100,7 @@ export function apply(s: DashState, c: Cmd, env: Env): Out {
       const base: Post = old ?? { id, title: "", caption: "", imageUrl: "", projectId: "", targets: [], scheduledFor: "", status: "borrador", results: [], demo: env.demo || undefined, updatedAt: now };
       // editing a post that awaits approval sends it back to draft: Cecilia must approve the final text
       const edited = !!old && old.status === "pendiente";
-      const next: Post = { ...base, title: p.title !== undefined ? str(p.title, 200) : base.title, caption: p.caption !== undefined ? str(p.caption, 5000) : base.caption, imageUrl: p.imageUrl !== undefined ? str(p.imageUrl, 500) : base.imageUrl,
+      const next: Post = { ...base, title: p.title !== undefined ? str(p.title, 200) : base.title, caption: p.caption !== undefined ? str(p.caption, 5000) : base.caption, imageUrl: p.imageUrl !== undefined ? str(p.imageUrl, 1500) : base.imageUrl,
         projectId: p.projectId !== undefined ? str(p.projectId, 60) : base.projectId, targets: Array.isArray(p.targets) ? p.targets.filter((x) => typeof x === "string").slice(0, 8) : base.targets, scheduledFor: p.scheduledFor !== undefined ? str(p.scheduledFor, 10) : base.scheduledFor,
         updatedAt: now, ...(edited ? { status: "borrador" as const, approvedAt: undefined } : {}) };
       return { state: { ...s, posts: old ? s.posts.map((x) => (x.id === id ? next : x)) : [next, ...s.posts] }, id };
@@ -113,7 +115,10 @@ export function apply(s: DashState, c: Cmd, env: Env): Out {
       return {id:c.id,state:mapPost(c.id,p => ({...p,results:[...p.results,{target:"Reserva Buffer",mode:"real",at:now,ok:false,detail:"Envío iniciado. Si no aparece la confirmación, revisa la cola de Buffer."}]}))};
     }
     case "finishBuffer": return {state:mapPost(c.id,p => ({...p,status:c.ok ? "publicado" : p.status,
-      results:[...p.results.filter(r => r.target !== "Reserva Buffer"),{target:"Instagram (Buffer)",mode:"real",at:c.ok && c.due ? c.due : now,ok:c.ok,detail:c.detail}]}))};
+      results:[...p.results.filter(r => r.target !== "Reserva Buffer"),{target:p.targets[0] ?? "Instagram (Buffer)",mode:"real",at:c.ok && c.due ? c.due : now,ok:c.ok,detail:c.detail}]}))};
+    case "deliveryBuffer": return { state: mapPost(c.id, (p) => ({ ...p, updatedAt: now, results: [...p.results.filter((r) => r.target !== "Entrega Buffer"), { target: "Entrega Buffer", mode: "real", ok: c.ok, at: c.at, detail: str(c.detail, 500), url: c.url ?? null }] })) };
+    // cancelled in Buffer: nothing will be sent, so it is a draft again and needs a new approval
+    case "cancelBuffer": return { state: mapPost(c.id, (p) => ({ ...p, status: "borrador", approvedAt: undefined, results: [], updatedAt: now })) };
     case "recordPublish": return { state: mapPost(c.id, (p) => (p.status !== "aprobado" && p.status !== "publicado" ? p : { ...p, results: [...p.results, ...c.results], status: c.results.some((r) => r.ok) ? "publicado" : p.status, updatedAt: now })) };
   }
 }

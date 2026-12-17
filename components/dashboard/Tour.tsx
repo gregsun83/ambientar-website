@@ -7,8 +7,9 @@ export const openTour = () => window.dispatchEvent(new Event("ambientar:tour"));
 
 /** `url` is where the step happens. `next` = the tutorial moves on by itself when that element appears (Cecilia did the action). */
 const STEPS: { url: string; target: string; title: string; text: string; next?: string }[] = [
-  { url: "/dashboard", target: "actions", title: "Tu inicio", text: "Estos cuatro botones hacen casi todo. Siempre puedes volver tocando «Inicio»." },
-  { url: "/dashboard/cuentas", target: "instagram", title: "Conectar Instagram", text: "Se hace una sola vez, con Buffer. Sigue los pasos de este cuadro. Si ya dice «conectada», no tienes que hacer nada." },
+  { url: "/dashboard", target: "actions", title: "Tu inicio", text: "Desde estos botones haces casi todo. Siempre puedes volver tocando «Inicio»." },
+  { url: "/dashboard/estudio", target: "studio-modes", title: "Crear contenido", text: "Elige video, carrusel, textos o campaña. Sube tus fotos, cuenta la idea y toca el botón. El resultado aparece abajo para que lo revises antes de publicar." },
+  { url: "/dashboard/cuentas", target: "instagram", title: "Conectar Instagram y TikTok", text: "Se hace una sola vez, con Buffer. Primero agrega tus redes dentro de Buffer y luego pega aquí la clave. Si ya dice «conectada», no tienes que hacer nada." },
   { url: "/dashboard/social?practica=1", target: "wiz-photo", title: "Practiquemos: la foto", text: "Toca «Usar una foto de ejemplo» y luego «Siguiente». Estás practicando: nada se publica.", next: "wiz-caption" },
   { url: "/dashboard/social?practica=1", target: "wiz-caption", title: "El texto", text: "Toca «Sugerirme un texto» y cambia lo que quieras. Después toca «Siguiente».", next: "wiz-preview" },
   { url: "/dashboard/social?practica=1", target: "wiz-preview", title: "Revisa", text: "Así se verá en Instagram. Si algo no te gusta, toca «Atrás». Si está bien, «Siguiente».", next: "wiz-where" },

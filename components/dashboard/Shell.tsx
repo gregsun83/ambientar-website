@@ -8,6 +8,7 @@ import { btn, btnGhost } from "./ui";
 
 const NAV = [
   { href: "/dashboard", label: "Inicio", short: "Inicio", icon: "⌂" },
+  { href: "/dashboard/estudio", label: "Crear contenido", short: "Crear", icon: "✦" },
   { href: "/dashboard/social", label: "Publicaciones", short: "Publicar", icon: "✚" },
   { href: "/dashboard/clientes", label: "Clientes", short: "Clientes", icon: "☺" },
   { href: "/dashboard/agenda", label: "Mi agenda", short: "Agenda", icon: "▦" },
@@ -31,7 +32,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="mx-auto flex max-w-[90rem] gap-6 px-4 py-5">
         <aside className="hidden w-52 shrink-0 md:block">
           <nav aria-label="Principal" className="flex flex-col gap-1">
-            {[...NAV, { href: "/dashboard/bandeja", label: "Mensajes" }].map((n) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined}
+            {[...NAV, { href: "/dashboard/calendario", label: "Calendario" }, { href: "/dashboard/bandeja", label: "Mensajes" }].map((n) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined}
               className={`rounded-lg px-4 py-3 text-sm ${on(n.href) ? "bg-charcoal text-offwhite" : "hover:bg-parchment"}`}>{n.label}</Link>)}
           </nav>
           <button type="button" className="mt-4 min-h-10 px-4 text-sm text-charcoal/60 underline" aria-expanded={more} onClick={() => setMore((v) => !v)} data-testid="more-open">Más opciones</button>
@@ -40,10 +41,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1">{children}</main>
       </div>
       {more && <div className="fixed inset-x-0 bottom-16 z-30 border-t border-warmGray/50 bg-white p-3 shadow-2xl md:hidden" data-testid="more-sheet">
+        <Link href="/dashboard/calendario" className="block rounded-lg px-4 py-3 text-sm">Calendario</Link>
         <Link href="/dashboard/bandeja" className="block rounded-lg px-4 py-3 text-sm">Mensajes</Link>
         <More />
       </div>}
-      <nav aria-label="Principal (móvil)" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-warmGray/50 bg-white md:hidden">
+      <nav aria-label="Principal (móvil)" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-6 border-t border-warmGray/50 bg-white md:hidden">
         {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined} className={`flex flex-col items-center justify-center text-[11px] ${on(n.href) && !more ? "font-bold text-olive" : "text-charcoal/70"}`}>
           <span aria-hidden className="text-lg leading-none">{n.icon}</span>{n.short}</Link>)}
         <button type="button" className={`flex flex-col items-center justify-center text-[11px] ${more ? "font-bold text-olive" : "text-charcoal/70"}`} aria-expanded={more} onClick={() => setMore((v) => !v)} data-testid="more-tab"><span aria-hidden className="text-lg leading-none">≡</span>Más</button>

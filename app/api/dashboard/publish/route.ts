@@ -23,7 +23,8 @@ export async function POST(req: Request) {
   const targets = post.targets.filter(isProvider);
   if (!targets.length) return NextResponse.json({ error: "no_targets" }, { status: 400 });
   const conns = await repo.conns(a), key = encKey() ?? undefined, at = new Date().toISOString(), results: PostResult[] = [];
-  const image = post.imageUrl ? (post.imageUrl.startsWith("http") ? post.imageUrl : `${siteUrl()}${post.imageUrl}`) : null;
+  const first = post.imageUrl.split(/\s+/)[0];
+  const image = first ? (first.startsWith("http") ? first : `${siteUrl()}${first}`) : null;
   for (const t of targets) {
     const conn = conns[t], v = viewOf(t, conn);
     if (!conn || v.state !== "connected") { results.push({ target: t, ok: false, mode: "real", at, detail: "La cuenta no está conectada." }); continue; }

@@ -9,8 +9,10 @@ import { openTour } from "./Tour";
 import { Loading, btnGhost, card } from "./ui";
 
 const ACTIONS = [
-  { href: "/dashboard/social?nuevo=1", icon: "✚", title: "Crear publicación", text: "Foto, texto y listo", id: "crear" },
+  { href: "/dashboard/estudio", icon: "✦", title: "Crear contenido", text: "Videos, carruseles y textos", id: "contenido" },
+  { href: "/dashboard/estudio?tipo=campaign", icon: "❖", title: "Crear campaña", text: "Varias semanas de ideas", id: "campana" },
   { href: "/dashboard/social?nuevo=1&programar=1", icon: "◷", title: "Programar publicación", text: "Déjala para después", id: "programar" },
+  { href: "/dashboard/calendario", icon: "▤", title: "Ver calendario", text: "Lo programado y publicado", id: "calendario" },
   { href: "/dashboard/clientes", icon: "☺", title: "Gestionar clientes", text: "Consultas y proyectos", id: "clientes" },
   { href: "/dashboard/agenda", icon: "▦", title: "Ver mi agenda", text: "Visitas y pendientes", id: "agenda" },
 ];
@@ -32,13 +34,14 @@ export function Overview() {
         <h1 className="font-serif text-3xl">Hola, Cecilia</h1>
         <p className="text-charcoal/70">¿Qué quieres hacer hoy?</p>
       </header>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-tour="actions" data-testid="home-actions">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-tour="actions" data-testid="home-actions">
         {ACTIONS.map((a, i) => <li key={a.id}><Link href={a.href} data-testid={`home-${a.id}`}
           className={`flex h-full min-h-32 flex-col justify-between rounded-2xl p-4 transition ${i === 0 ? "bg-charcoal text-offwhite hover:bg-olive" : "border border-warmGray/50 bg-white hover:border-olive"}`}>
           <span aria-hidden className="text-2xl">{a.icon}</span>
           <span><span className="block font-serif text-xl leading-tight">{a.title}</span><span className={`mt-1 block text-sm ${i === 0 ? "text-offwhite/70" : "text-charcoal/60"}`}>{a.text}</span></span>
         </Link></li>)}
       </ul>
+      <Link href="/dashboard/social?nuevo=1" className={`${btnGhost} w-full !min-h-12 sm:mr-2 sm:w-auto`} data-testid="home-crear">Publicar una foto ahora</Link>
       <button type="button" className={`${btnGhost} w-full !min-h-12 sm:w-auto`} onClick={openTour} data-testid="home-tour">¿Cómo empiezo? Ver el recorrido guiado</button>
 
       {ws === "real" && ["none", "manual", "error"].includes(buffer.state) && <Disconnected state={buffer.state} />}
