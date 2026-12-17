@@ -12,7 +12,7 @@ const TYPES = new Set(["setServiceScope", "addLead", "patchLead", "saveBrief", "
 // `ingest` and `recordPublish` are NOT accepted from the browser: inbound messages come from webhooks / the demo simulator, publication results from the publish route.
 export async function GET() {
   const g = await guard(); if ("res" in g) return g.res;
-  return NextResponse.json({ workspace: g.a.ws, protected: g.a.protected, email: g.a.email, canDemo: g.a.canDemo, state: await repo.loadState(g.a) }, { headers: NO_STORE });
+  return NextResponse.json({ workspace: g.a.ws, protected: g.a.protected, email: g.a.email, canDemo: g.a.canDemo, canApprove: g.a.canApprove, state: await repo.loadState(g.a) }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { cmd?: Cmd } | null, cmd = body?.cmd;
   if (!cmd || typeof cmd !== "object" || !TYPES.has((cmd as { t: string }).t)) return NextResponse.json({ error: "bad_command" }, { status: 400 });
   if (cmd.t === "resetDemo" && g.a.ws !== "demo") return NextResponse.json({ error: "demo_workspace_only" }, { status: 409 });
+  if (cmd.t === "approve" && !g.a.canApprove) return NextResponse.json({ error: "owner_approval_required" }, { status: 403 });
   const out = await repo.runCommand(g.a, cmd);
   return NextResponse.json({ workspace: g.a.ws, state: out.state, id: out.id }, { headers: NO_STORE });
 }

@@ -56,4 +56,29 @@ ok(await denies("authenticated", CEC, `select public.dash_save('ambientar','{}':
 ok(await denies("authenticated", CEC, `insert into public.agency_members(agency_id,user_id,role) values ('ambientar','${OTHER}','owner')`), "a user cannot grant membership to anyone");
 ok(await denies("authenticated", CEC, `update public.leads set agency_id='ambientar_demo' where id='lead-1'`), "even an owner of both agencies cannot move a record between real and demo");
 ok((await sel("service_role", null, "select agency_id from public.leads where id='lead-1'"))[0]?.agency_id === "ambientar", "the lead is still in the real agency");
-await db.close(); process.exitCode = fails ? 1 : 0;
+await db.close();
+
+// ---- Production layout: tables live in the "architecture" schema; apply the scoped command (0002) and photo storage (0003) there.
+const p = new PGlite();
+await p.exec(`
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
+  create schema architecture; create table architecture.agency_members (agency_id text, user_id uuid, role text);
+  insert into architecture.agency_members values ('ambientar','${CEC}','owner');`);
+for (const f of ["0002_ambientar_scoped_application", "0003_ambientar_media"]) await p.exec(fs.readFileSync(new URL(`../db/migrations/${f}.sql`, import.meta.url), "utf8"));
+await p.exec("insert into architecture.app_credentials values ('ambientar', encode(sha256(convert_to('test-app-key','UTF8')),'hex'))");
+ok(true, "0002 and 0003 apply cleanly");
+const call = async (role, sub, key, sql, args = []) => { await p.query("select set_config('request.jwt.claim.sub',$1,false), set_config('request.headers',$2,false)", [sub ?? "", JSON.stringify(key ? { "x-ambientar-key": key } : {})]);
+  await p.exec(`set role ${role}`); try { return (await p.query(sql, args)).rows; } finally { await p.exec("reset role"); } };
+const refused = async (...a) => { try { await call(...a); return false; } catch { return true; } };
+const ID = "11111111-2222-3333-4444-555555555555", put = "select public.ambientar_media_put($1,$2,$3)", get = "select public.ambientar_media_get($1) d";
+await call("authenticated", CEC, "test-app-key", put, ["ambientar", ID, "aGVsbG8="]); ok(true, "a member with the application key stores a photo");
+ok((await call("anon", null, "test-app-key", get, [ID]))[0].d === "aGVsbG8=", "the site (application key) reads it without a session");
+ok(await refused("anon", null, null, get, [ID]), "reading without the application key is refused");
+ok(await refused("authenticated", OTHER, "test-app-key", put, ["ambientar", "22222222-2222-3333-4444-555555555555", "eA=="]), "a non-member cannot upload");
+ok(await refused("authenticated", CEC, "wrong", put, ["ambientar", "33333333-2222-3333-4444-555555555555", "eA=="]), "a wrong application key cannot upload");
+ok(await refused("anon", null, "test-app-key", put, ["ambientar", "44444444-2222-3333-4444-555555555555", "eA=="]), "anon cannot upload");
+ok(await refused("authenticated", CEC, "test-app-key", "select * from architecture.media"), "the table itself is not readable");
+await p.close();
+if (!fails) console.log("PG-OK"); process.exitCode = fails ? 1 : 0;

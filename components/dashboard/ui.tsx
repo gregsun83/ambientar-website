@@ -1,9 +1,9 @@
 "use client";
 import type { ReactNode } from "react";
 
-export const btn = "inline-flex min-h-10 items-center justify-center rounded-full bg-charcoal px-5 text-sm font-medium text-offwhite transition hover:bg-olive disabled:cursor-not-allowed disabled:opacity-40";
-export const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-full border border-charcoal/25 px-5 text-sm font-medium text-charcoal transition hover:border-olive hover:text-olive disabled:cursor-not-allowed disabled:opacity-40";
-export const input = "w-full rounded-lg border border-warmGray/60 bg-white px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-olive focus:outline-none";
+export const btn = "inline-flex min-h-11 items-center justify-center rounded-full bg-charcoal px-5 text-sm font-medium text-offwhite transition hover:bg-olive disabled:cursor-not-allowed disabled:opacity-40";
+export const btnGhost = "inline-flex min-h-11 items-center justify-center rounded-full border border-charcoal/25 px-5 text-sm font-medium text-charcoal transition hover:border-olive hover:text-olive disabled:cursor-not-allowed disabled:opacity-40";
+export const input = "w-full rounded-lg border border-warmGray/60 bg-white px-3 py-2 text-base text-charcoal md:text-sm placeholder:text-charcoal/40 focus:border-olive focus:outline-none";
 export const card = "rounded-2xl border border-warmGray/40 bg-white p-5 shadow-sm";
 
 export function DemoBadge({ children = "DEMO" }: { children?: ReactNode }) {

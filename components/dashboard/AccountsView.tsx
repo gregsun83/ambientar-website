@@ -29,13 +29,21 @@ export function AccountsView() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-serif text-3xl">Cuentas conectadas</h1>
-        {workspace === "demo" ? <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos de demostración: aquí solo se conectan cuentas de demostración. Cambia a «Datos reales» para conectar cuentas reales.</p> : <p className="mt-1 text-sm font-medium text-olive" data-testid="accounts-ws">Datos reales: aquí solo se conectan cuentas reales.</p>}
-        <p className="max-w-3xl text-sm text-charcoal/70">Conecta las cuentas de AMBIENTAR con el inicio de sesión oficial de cada plataforma. Entras en la pantalla de la propia plataforma y eliges qué permitir; este panel nunca ve tu contraseña. <strong>Publicar</strong> y <strong>Mensajes</strong> son permisos separados.</p>
+        <h1 className="font-serif text-3xl">Instagram y otras cuentas</h1>
+        <p className="max-w-3xl text-sm text-charcoal/70">Se conecta una sola vez. Este panel nunca ve tu contraseña.</p>
       </header>
-      {workspace === "real" && <BufferConnection />}
-      <section aria-labelledby="soc" className="space-y-3"><h2 id="soc" className="font-serif text-xl">Redes sociales (publicar)</h2>{social.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
-      <section aria-labelledby="msg" className="space-y-3"><h2 id="msg" className="font-serif text-xl">Mensajería (bandeja de entrada)</h2>{msg.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
+      {workspace === "real" ? <BufferConnection /> : <section className={card} data-tour="instagram" data-testid="buffer-demo">
+        <h2 className="font-serif text-xl">Instagram con Buffer</h2>
+        <p className="mt-2 text-sm">En tus datos reales, aquí conectas @ambientar_arquitectura a través de Buffer siguiendo cuatro pasos. En la demostración no hace falta: usa las cuentas de ejemplo de abajo.</p>
+      </section>}
+      <details open={workspace === "demo" || !!flash || accounts.some((a) => a.mode !== "none")} data-testid="advanced-accounts">
+        <summary className="min-h-11 cursor-pointer text-sm font-medium">Opciones avanzadas: otras redes, mensajes y correo</summary>
+        <div className="mt-3 space-y-6">
+          <p className="text-sm text-charcoal/70" data-testid="accounts-ws">{workspace === "demo" ? "Cuentas de demostración: no publican ni envían nada de verdad." : "Estas conexiones directas necesitan configuración técnica (las prepara Greg). Para publicar en Instagram basta con Buffer."}</p>
+          <section aria-labelledby="soc" className="space-y-3"><h2 id="soc" className="font-serif text-xl">Redes sociales (publicar)</h2>{social.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
+          <section aria-labelledby="msg" className="space-y-3"><h2 id="msg" className="font-serif text-xl">Mensajes</h2>{msg.map((a) => <Card key={a.id} a={a} ws={workspace} flash={flash} reload={reload} clear={() => setFlash(null)} />)}</section>
+        </div>
+      </details>
     </div>
   );
 }

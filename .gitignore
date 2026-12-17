@@ -53,3 +53,10 @@ AMBIENTAR_WEBSITE_SOURCE_BRIEF.md
 /.data/
 .env.local
 /.next-*/
+
+# Test builds
+/.next-build/
+
+# Guide screenshots are regenerated; the finished PDF is kept
+/docs/guia/img/
+!/docs/guia/*.pdf

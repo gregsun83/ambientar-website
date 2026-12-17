@@ -26,11 +26,17 @@ export function BufferConnection() {
     const data = await r.json(); setName(data.name || "");
     if (data.name && !data.automatic) setMessage("Este perfil requiere publicación manual en Instagram.");
   }).catch(() => setMessage("No se pudo consultar la conexión.")).finally(() => setBusy(false)); }, []);
-  return <section className={card}>
+  return <section className={card} data-tour="instagram" data-testid="buffer-card">
     <h2 className="font-serif text-xl">Instagram con Buffer</h2>
-    {name ? <><p>Cuenta conectada: @{name}</p><button disabled={busy} onClick={() => void request("DELETE")} className="underline">Desconectar del panel</button></> :
+    {name ? <><p className="mt-2 font-semibold text-olive">✓ Cuenta conectada: @{name}</p><p className="text-sm">Ya puedes publicar. No tienes que hacer nada más aquí.</p><button disabled={busy} onClick={() => { if (window.confirm("¿Desconectar Instagram del panel?")) void request("DELETE"); }} className="mt-3 min-h-10 text-sm underline">Desconectar del panel</button></> :
       <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); void request("POST"); }}>
-        <p>Abre los <a className="underline" href="https://publish.buffer.com/settings/api" target="_blank" rel="noreferrer">ajustes de API de Buffer</a> con tu cuenta de Ambientar y crea una clave para este panel. Selecciona account:read, assets:read, assets:write y posts:write. Pega la clave solo aquí.</p>
+        <p>Buffer es el servicio que envía tus fotos a Instagram. Se conecta una sola vez:</p>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          <li>Entra en <a className="underline" href="https://publish.buffer.com" target="_blank" rel="noreferrer">Buffer</a> con tu cuenta de AMBIENTAR y comprueba que aparece @ambientar_arquitectura.</li>
+          <li>Abre <a className="underline" href="https://publish.buffer.com/settings/api" target="_blank" rel="noreferrer">la página de claves de Buffer</a> y crea una clave para este panel.</li>
+          <li>Marca estos cuatro permisos: <code>account:read</code>, <code>assets:read</code>, <code>assets:write</code>, <code>posts:write</code>.</li>
+          <li>Copia la clave, pégala aquí abajo y toca el botón. No la envíes por WhatsApp.</li>
+        </ol>
         <label className="block">Clave de Buffer<input className={input} type="password" autoComplete="off" value={key} onChange={e => setKey(e.target.value)} /></label>
         <button disabled={busy || !key.trim()} className={btn}>Verificar y conectar Instagram</button>
       </form>}

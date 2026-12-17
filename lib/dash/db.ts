@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS workspace_init (workspace TEXT PRIMARY KEY, seeded_at
 CREATE TABLE IF NOT EXISTS auth_members (email TEXT NOT NULL, agency_id TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (email, agency_id));
 CREATE TABLE IF NOT EXISTS auth_links (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
 CREATE TABLE IF NOT EXISTS auth_requests (email TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS account_connections (provider TEXT NOT NULL, workspace TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (provider, workspace));
 `;
 

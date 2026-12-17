@@ -8,7 +8,7 @@ import type { Appointment, DashState, Lead, Message, Post, ProjectBrief, StageId
 export type Workspace = "demo" | "real";
 let state: DashState | null = null;
 let workspace: Workspace = "demo";
-let meta = { protected: false, email: null as string | null, canDemo: true };
+let meta = { protected: false, email: null as string | null, canDemo: true, canApprove: true };
 let started = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -19,7 +19,7 @@ export async function refresh() {
   try {
     const r = await fetch("/api/dashboard/state", { cache: "no-store" });
     if (r.status === 401) { window.location.href = "/entrar"; return; }   // session ended
-    if (r.ok) { const j = (await r.json()) as { workspace: Workspace; state: DashState; protected?: boolean; email?: string | null; canDemo?: boolean }; meta = { protected: !!j.protected, email: j.email ?? null, canDemo: j.canDemo !== false }; set(j.workspace, j.state); }
+    if (r.ok) { const j = (await r.json()) as { workspace: Workspace; state: DashState; protected?: boolean; email?: string | null; canDemo?: boolean; canApprove?: boolean }; meta = { protected: !!j.protected, email: j.email ?? null, canDemo: j.canDemo !== false, canApprove: j.canApprove !== false }; set(j.workspace, j.state); }
   } catch { /* offline: keep what we have */ }
 }
 function start() {
@@ -46,7 +46,7 @@ export async function switchWorkspace(ws: Workspace | "default") {
   const r = await fetch("/api/dashboard/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workspace: ws }) });
   if (r.ok) await refresh();
 }
-export function useMeta() { return useSyncExternalStore(subscribe, () => meta, () => ({ protected: false, email: null as string | null, canDemo: true })); }
+export function useMeta() { return useSyncExternalStore(subscribe, () => meta, () => ({ protected: false, email: null as string | null, canDemo: true, canApprove: true })); }
 /** Used by the publish route's response: it already persisted the result on the server. */
 export function applyServerState(s: DashState) { set(workspace, s); }
 
