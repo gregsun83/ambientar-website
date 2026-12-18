@@ -7,6 +7,7 @@ import { bufferTarget, SERVICES, SERVICE_LABEL, type Service } from "@/lib/dash/
 import { PROJECT_TYPES } from "@/lib/dash/types";
 import { studioPost, uploadFile, useStudio, type Job, type Piece, type StudioState } from "@/lib/studio/client";
 import { Field, Loading, Pill, btn, btnGhost, card, input } from "./ui";
+import { StrategyView } from "./StrategyView";
 
 type Mode = "reel" | "carousel" | "captions" | "campaign";
 const MODES: { id: Mode; title: string; text: string }[] = [
@@ -38,6 +39,7 @@ export function StudioView() {
           <span className="font-serif text-lg leading-tight">{m.title}</span><span className={`mt-1 text-sm ${mode === m.id ? "text-offwhite/70" : "text-charcoal/60"}`}>{m.text}</span></button></li>)}
       </ul>
       {mode && <Request key={mode} mode={mode} state={state} reload={reload} />}
+      <details className={card}><summary className="cursor-pointer font-medium">Ideas y horarios de prueba</summary><div className="mt-4"><StrategyView /></div></details>
       <section className="space-y-3" data-testid="job-list" data-tour="studio-jobs">
         <h2 className="font-serif text-xl">Tus pedidos</h2>
         {!state.jobs.length && <p className={`${card} text-charcoal/70`}>Aquí aparece lo que pidas, con su avance y el resultado para revisar.</p>}
