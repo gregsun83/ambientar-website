@@ -1,5 +1,4 @@
-// Ambientar media worker. Outbound only: it asks the website for work, renders here (photo enhancement on the i7 through the existing
-// Bridge queue) and uploads the result. No port is opened. Settings: %USERPROFILE%\.ambientar-worker.json {"url","token"} or
+// Ambientar media worker. Run only on the dedicated i7. It polls outbound and renders locally. No port is opened. Settings: %USERPROFILE%\.ambientar-worker.json {"url","token"} or
 // AMBIENTAR_WORKER_URL / AMBIENTAR_WORKER_TOKEN. Run: node worker/worker.mjs [--once]
 import fs from "node:fs";
 import os from "node:os";
@@ -11,6 +10,10 @@ import { stop as stopLlm, writeCopy } from "./llm.mjs";
 const file = path.join(os.homedir(), ".ambientar-worker.json");
 const conf = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
 const URL_ = (process.env.AMBIENTAR_WORKER_URL || conf.url || "").replace(/\/$/, ""), TOKEN = process.env.AMBIENTAR_WORKER_TOKEN || conf.token || "";
+if (conf.role !== "i7" || conf.host !== os.hostname()) {
+  console.error("Ambientar worker is restricted to the configured i7. On the i7 run node worker/setup.mjs --i7.");
+  process.exit(2);
+}
 const NAME = process.env.AMBIENTAR_WORKER_NAME || `${os.hostname()}-ambientar`;
 const MEDIA_AUTOMATION = process.env.MEDIA_AUTOMATION_DIR || "E:/PROJECTS/Media_Automation";
 const CHUNK = 2_000_000;
@@ -47,7 +50,7 @@ async function upload(job, file, name, mime, role) {
   return { id, name, mime, role, size: bytes.length, url: `/api/media/${id}.${{ "image/jpeg": "jpg", "video/mp4": "mp4" }[mime]}` };
 }
 
-/** Enlarge one small photo on the i7 (GPU). If the i7 cannot take it, enlarge here without AI and say so. */
+/** Enlarge one small photo on the i7 (GPU). If the i7 cannot take it, enlarge locally without AI and say so. */
 export async function enhance(photo, dir, i, jobId, log) {
   try {
     const bridge = await import(pathToFileURL(path.join(MEDIA_AUTOMATION, "src/bridge/jobs.mjs")));
@@ -66,7 +69,7 @@ export async function enhance(photo, dir, i, jobId, log) {
     log(`i7 no disponible para mejorar la foto: ${e.message}`);
     const big = path.join(dir, `up${i}.jpg`);
     await run("ffmpeg", ["-y", "-v", "error", "-i", photo, "-vf", "scale=iw*2:-2:flags=lanczos", "-q:v", "2", big], dir);
-    return { path: big, on: "ryzen" };
+    return { path: big, on: "i7" };
   }
 }
 
@@ -82,7 +85,7 @@ async function handle(job) {
     if (job.kind === "captions" || job.kind === "campaign") {
       await report(20, "Escribiendo textos en el equipo local");
       const out = await writeCopy(job.kind, input);
-      await api("complete", { job: job.id, output: { ...out, engine: { text: "modelo local en Ryzen" } } });
+      await api("complete", { job: job.id, output: { ...out, engine: { text: "modelo local en i7" } } });
     } else {
       const ids = (Array.isArray(input.files) ? input.files : []).slice(0, 20);
       if (!ids.length) throw Object.assign(new Error("El pedido no tiene fotos ni videos."), { final: true });
@@ -106,14 +109,14 @@ async function handle(job) {
         const r = await renderVideo(dir, items, input, report);
         await report(88, "Subiendo el video");
         files.push(await upload(job.id, r.video, "video.mp4", "video/mp4", "video"), await upload(job.id, r.cover, "portada.jpg", "image/jpeg", "cover"));
-        engine = { render: `Ryzen, ${r.encoder === "h264_nvenc" ? "tarjeta gráfica" : "procesador"}`, seconds: Math.round(r.seconds), size: `${r.width}x${r.height}`, narration: r.narrated, music: r.music };
+        engine = { render: `i7, ${r.encoder === "h264_nvenc" ? "tarjeta gráfica" : "procesador"}`, seconds: Math.round(r.seconds), size: `${r.width}x${r.height}`, narration: r.narrated, music: r.music };
       } else {
         const stills = items.filter((i) => !i.video);
         if (!stills.length) throw Object.assign(new Error("Se necesitan fotos para este pedido."), { final: true });
         const slides = job.kind === "carousel" ? (await renderCarousel(dir, stills, input, report)).slides : stills.map((s) => s.path);
         await report(88, "Subiendo las imágenes");
         for (const [i, s] of slides.entries()) files.push(await upload(job.id, s, `imagen-${i + 1}.jpg`, "image/jpeg", "slide"));
-        engine = { render: "Ryzen" };
+        engine = { render: "i7" };
       }
       await api("complete", { job: job.id, output: { files, engine: { ...engine, upscaled } } });
     }
