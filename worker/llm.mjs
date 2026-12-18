@@ -2,11 +2,21 @@
 // cannot run, the job fails and says so.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
 const PORT = Number(process.env.AMBIENTAR_LLM_PORT || 18439);
 const BASE = `http://127.0.0.1:${PORT}`;
-export const MODEL = process.env.AMBIENTAR_LLM_MODEL || `${OFFGRID}/models/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf`;
+function findQwen() {
+  const dir = `${OFFGRID}/models`;
+  try {
+    const models = fs.readdirSync(dir).filter((n) => /qwen.*[.]gguf$/i.test(n) && !/mmproj/i.test(n));
+    const rank = (n) => (/qwen3/i.test(n) ? 4 : 0) + (/8b/i.test(n) ? 2 : 0) + (/q4_k_m/i.test(n) ? 1 : 0);
+    models.sort((a, b) => rank(b) - rank(a) || a.localeCompare(b));
+    return models.length ? path.join(dir, models[0]) : "";
+  } catch { return ""; }
+}
+export const MODEL = process.env.AMBIENTAR_LLM_MODEL || findQwen();
 let child = null, idle = null;
 
 const healthy = () => fetch(`${BASE}/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
@@ -14,8 +24,8 @@ export function stop() { clearTimeout(idle); child?.kill(); child = null; }
 
 async function ensure() {
   if (await healthy()) return;
-  const bin = `${OFFGRID}/llama-cuda/llama-server.exe`;
-  if (!fs.existsSync(bin) || !fs.existsSync(MODEL)) throw new Error("No está instalado el modelo de texto en este equipo.");
+  const bin = ["llama-cuda", "llama-vulkan", "llama-cpu"].map((dir) => `${OFFGRID}/${dir}/llama-server.exe`).find((p) => fs.existsSync(p));
+  if (!bin || !MODEL || !fs.existsSync(MODEL)) throw new Error("No está instalado el modelo de texto en este equipo.");
   child = spawn(bin, ["-m", MODEL, "--host", "127.0.0.1", "--port", String(PORT), "-c", "6144", "-np", "1", "-ngl", process.env.AMBIENTAR_LLM_GPU_LAYERS || "0", "--jinja"], { stdio: "ignore", windowsHide: true });
   child.on("exit", () => { child = null; });
   for (let i = 0; i < 150; i++) {
