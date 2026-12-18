@@ -27,7 +27,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-warmGray/40 bg-offwhite/95 px-4 py-2 backdrop-blur">
         <Link href="/dashboard" className="font-balgin text-xl tracking-[0.18em]">AMBIENTAR</Link>
-        <button type="button" className={`${btn} !px-4`} onClick={openTour} data-testid="tour-open">¿Cómo empiezo?</button>
+        <div className="flex items-center gap-2"><Link href="/dashboard/guia" className={`${btnGhost} !px-3`}>Guía</Link><button type="button" className={`${btn} !px-4`} onClick={openTour} data-testid="tour-open">¿Cómo empiezo?</button></div>
       </header>
       <div className="mx-auto flex max-w-[90rem] gap-6 px-4 py-5">
         <aside className="hidden w-52 shrink-0 md:block">
