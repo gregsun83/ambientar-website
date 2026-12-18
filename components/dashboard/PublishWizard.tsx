@@ -105,6 +105,13 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
     if (id) setSavedNote("Borrador guardado. Lo encuentras en Publicaciones › Borradores."); else setError("No se pudo guardar. Revisa tu internet.");
   }
 
+  function scheduleInFiveMinutes() {
+    const due = Math.ceil((Date.now() + 5 * 60_000) / 60_000) * 60_000;
+    setMode("later");
+    setDate(panamaToday(due));
+    setTime(new Date(due - 5 * 3600_000).toISOString().slice(11, 16));
+  }
+
   async function confirm() {
     if (!chosen) return;
     setError("");
@@ -217,6 +224,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
               className={`min-h-14 rounded-xl border-2 px-3 text-sm font-medium disabled:opacity-40 ${when === id ? "border-olive bg-sage/15" : "border-warmGray/50"}`}>{label}</button>)}
           </div>
           {!canSchedule && <p className="text-sm text-charcoal/60">Esta cuenta solo permite publicar ahora.</p>}
+          {canSchedule && <button type="button" className={btnGhost} onClick={scheduleInFiveMinutes}>En 5 minutos</button>}
           {when === "later" && <div className="grid grid-cols-2 gap-2">
             <Field label="Día"><input type="date" min={panamaToday()} className={input} value={date} onChange={(e) => setDate(e.target.value)} data-testid="wiz-date" /></Field>
             <Field label="Hora (Panamá)"><input type="time" className={input} value={time} onChange={(e) => setTime(e.target.value)} data-testid="wiz-time" /></Field>

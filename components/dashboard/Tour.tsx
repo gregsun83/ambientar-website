@@ -7,17 +7,18 @@ export const openTour = () => window.dispatchEvent(new Event("ambientar:tour"));
 
 /** `url` is where the step happens. `next` = the tutorial moves on by itself when that element appears (Cecilia did the action). */
 const STEPS: { url: string; target: string; title: string; text: string; next?: string }[] = [
-  { url: "/dashboard", target: "actions", title: "Tu inicio", text: "Desde estos botones haces casi todo. Siempre puedes volver tocando «Inicio»." },
-  { url: "/dashboard/estudio", target: "studio-modes", title: "Crear contenido", text: "Elige video, carrusel, textos o campaña. Sube tus fotos, cuenta la idea y toca el botón. El resultado aparece abajo para que lo revises antes de publicar." },
-  { url: "/dashboard/cuentas", target: "instagram", title: "Conectar Instagram y TikTok", text: "Se hace una sola vez, con Buffer. Primero agrega tus redes dentro de Buffer y luego pega aquí la clave. Si ya dice «conectada», no tienes que hacer nada." },
-  { url: "/dashboard/social?practica=1", target: "wiz-photo", title: "Practiquemos: la foto", text: "Toca «Usar una foto de ejemplo» y luego «Siguiente». Estás practicando: nada se publica.", next: "wiz-caption" },
-  { url: "/dashboard/social?practica=1", target: "wiz-caption", title: "El texto", text: "Toca «Sugerirme un texto» y cambia lo que quieras. Después toca «Siguiente».", next: "wiz-preview" },
-  { url: "/dashboard/social?practica=1", target: "wiz-preview", title: "Revisa", text: "Así se verá en Instagram. Si algo no te gusta, toca «Atrás». Si está bien, «Siguiente».", next: "wiz-where" },
-  { url: "/dashboard/social?practica=1", target: "wiz-where", title: "Dónde", text: "Elige la cuenta y toca «Siguiente».", next: "wiz-when" },
-  { url: "/dashboard/social?practica=1", target: "wiz-when", title: "Ahora o después", text: "«Ahora» la publica de inmediato. «Programar» te pide día y hora. Termina con el botón grande.", next: "wiz-done" },
-  { url: "/dashboard/social", target: "tabs", title: "¿Qué pasó con mis publicaciones?", text: "Borradores, Programadas, Publicadas y Con problemas. Cada una te dice qué hacer." },
+  { url: "/dashboard", target: "actions", title: "Tu inicio", text: "Vamos a preparar tu primera publicación. Puedes salir del recorrido en cualquier momento." },
+  { url: "/dashboard/estudio", target: "studio-modes", title: "Crear contenido", text: "Aquí puedes crear videos, carruseles, textos y campañas. Para esta primera prueba usaremos una foto propia desde Publicaciones." },
+  { url: "/dashboard/cuentas", target: "instagram", title: "Revisa tus cuentas", text: "Comprueba en Cuentas conectadas que tu red de Ambientar esté habilitada en Buffer. También puedes conectar Facebook, TikTok y YouTube. YouTube requiere video." },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-photo", title: "1. Elige una foto", text: "Sube una foto de un proyecto que tengas permiso de compartir. Cuando aparezca, toca «Siguiente». Esta publicación será real si la confirmas al final.", next: "wiz-caption" },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-caption", title: "2. Escribe el texto", text: "Escribe tu descripción o toca «Sugerirme un texto». Revisa los datos y cambia lo que quieras. Luego toca «Siguiente».", next: "wiz-preview" },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-preview", title: "3. Revisa la vista previa", text: "Mira la foto y el texto. Si están bien, toca «Siguiente». Puedes volver con «Atrás».", next: "wiz-where" },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-where", title: "4. Elige tu red", text: "Selecciona una cuenta de Ambientar que aparezca conectada. Si no aparece, sal y revisa Cuentas conectadas. Después toca «Siguiente».", next: "wiz-when" },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-when", title: "5. Programa tu publicación", text: "Toca «En 5 minutos» y revisa la fecha, hora y cuenta. Solo si estás conforme, toca «Sí, programar». Esto enviará la publicación real a Buffer.", next: "wiz-done" },
+  { url: "/dashboard/social?nuevo=1&programar=1", target: "wiz-done", title: "6. Confirma el resultado", text: "Si aparece «¡Programada!», Buffer recibió la solicitud. Toca «Ver mis publicaciones» y después «Comprobar estado» para confirmar que salió." },
+  { url: "/dashboard/social?tab=programada", target: "tabs", title: "Tus publicaciones", text: "En Programadas verás lo pendiente. Usa «Comprobar estado» después de la hora prevista. Si hay un problema, revisa el mensaje antes de repetir." },
   { url: "/dashboard/clientes", target: "new-client", title: "Tus clientes", text: "Aquí anotas cada persona que pregunta. Toca su nombre para ver su ficha." },
-  { url: "/dashboard/agenda", target: "agenda", title: "Tu agenda", text: "Agenda visitas y consultas. ¡Listo! Puedes repetir este recorrido con «¿Cómo empiezo?»." },
+  { url: "/dashboard/agenda", target: "agenda", title: "Tu agenda", text: "Agenda visitas y consultas. Puedes repetir este recorrido con «¿Cómo empiezo?»." },
 ];
 const SEEN = "ambientar-tour-seen";
 
@@ -50,7 +51,7 @@ export function Tour() {
     const s = STEPS[i];
     let scrolled = false;
     const tick = () => {
-      if (s.next && document.querySelector(`[data-tour="${s.next}"]`)) { setI(i + 1); setBox(null); return; }
+      if (s.next && document.querySelector(`[data-tour="${s.next}"]`)) { show(i + 1); return; }
       const el = document.querySelector<HTMLElement>(`[data-tour="${s.target}"]`);
       if (!el) { setBox(null); return; }
       if (!scrolled) { scrolled = true; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); }
@@ -59,7 +60,7 @@ export function Tour() {
     };
     const t = window.setInterval(tick, 200);
     return () => window.clearInterval(t);
-  }, [i, path]);
+  }, [i, path, show]);
 
   // Let the page make room for the card, so it never hides the button Cecilia has to press.
   useEffect(() => {
@@ -90,10 +91,10 @@ export function Tour() {
         <p className="mt-1 text-sm">{s.text}</p>
         <div className="mt-3 flex items-center gap-2">
           <button type="button" className="min-h-10 pr-2 text-sm underline" onClick={close} data-testid="tour-skip">Salir</button>
-          {i > 0 && <button type="button" className="ml-auto min-h-10 rounded-full border border-offwhite/40 px-4 text-sm" onClick={() => show(i - 1)}>Anterior</button>}
+          {i > 0 && !s.next && <button type="button" className="ml-auto min-h-10 rounded-full border border-offwhite/40 px-4 text-sm" onClick={() => show(i - 1)}>Anterior</button>}
           <button type="button" className={`min-h-10 rounded-full bg-offwhite px-5 text-sm font-semibold text-charcoal ${i === 0 ? "ml-auto" : ""}`} data-testid="tour-next"
             onClick={() => (i === STEPS.length - 1 ? (close(), router.push("/dashboard")) : show(s.next ? STEPS.findIndex((x, j) => j > i && !x.next && x.url !== s.url) : i + 1))}>
-            {i === STEPS.length - 1 ? "Terminar" : s.next ? "Saltar práctica" : "Siguiente"}</button>
+            {i === STEPS.length - 1 ? "Terminar" : s.next ? "Saltar recorrido" : "Siguiente"}</button>
         </div>
       </div>
     </>
