@@ -11,5 +11,5 @@ for (const s of STRATEGY) {
     assert.equal(local.toISOString().slice(11,16), s.time);
   }
 }
-assert.deepEqual(trialSlots([2], "18:00", Date.parse("2026-12-16T00:00:00Z"))[0], "2026-12-16T23:00:00.000Z");
+assert.deepEqual(trialSlots([2], "18:00", Date.parse("2026-12-16T12:00:00Z"))[0], "2026-12-16T23:00:00.000Z");
 console.log("Architecture trial schedule checks passed");
