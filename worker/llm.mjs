@@ -6,7 +6,10 @@ import path from "node:path";
 
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
 const PORT = Number(process.env.AMBIENTAR_LLM_PORT || 18439);
-const BASE = `http://127.0.0.1:${PORT}`;
+const OWN = `http://127.0.0.1:${PORT}`;
+// A llama.cpp server that already runs on this computer (same model family) is used first, so the model is not loaded twice.
+const SHARED = process.env.AMBIENTAR_LLM_SHARED_URL || "";
+let BASE = OWN;
 function findQwen() {
   const dir = `${OFFGRID}/models`;
   try {
@@ -19,10 +22,12 @@ function findQwen() {
 export const MODEL = process.env.AMBIENTAR_LLM_MODEL || findQwen();
 let child = null, idle = null;
 
-const healthy = () => fetch(`${BASE}/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
+const healthy = (url = BASE) => fetch(`${url}/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
 export function stop() { clearTimeout(idle); child?.kill(); child = null; }
 
 async function ensure() {
+  if (SHARED && await healthy(SHARED)) { BASE = SHARED; return; }
+  BASE = OWN;
   if (await healthy()) return;
   const bin = ["llama-cuda", "llama-vulkan", "llama-cpu"].map((dir) => `${OFFGRID}/${dir}/llama-server.exe`).find((p) => fs.existsSync(p));
   if (!bin || !MODEL || !fs.existsSync(MODEL)) throw new Error("No está instalado el modelo de texto en este equipo.");
