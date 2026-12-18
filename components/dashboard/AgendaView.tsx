@@ -50,6 +50,12 @@ export function AgendaView() {
         <button type="submit" className={`${btn} w-full`} data-testid="agenda-save">Guardar cita</button>
         <p className="text-xs text-charcoal/60">Queda en este panel. No avisa al cliente ni se copia a otro calendario.</p>
       </form> : <p className={card}>Primero crea un cliente. <Link className="underline" href="/dashboard/clientes">Ir a Clientes</Link></p>)}
+      {s.leads.some(l => !l.followUp && l.stage !== "ganado" && l.stage !== "perdido") && <section className={card}>
+        <h2 className="font-serif text-xl">Sin próximo seguimiento</h2>
+        <p className="mt-1 text-sm text-charcoal/70">Abre la ficha y asigna una fecha para retomar la conversación.</p>
+        <ul className="mt-3 space-y-2">{s.leads.filter(l => !l.followUp && l.stage !== "ganado" && l.stage !== "perdido").map(l =>
+          <li key={l.id}><Link className="underline" href={`/dashboard/clientes?c=${l.id}`}>{l.name}</Link>{l.demo && <span className="ml-2"><DemoBadge /></span>}</li>)}</ul>
+      </section>}
       {!all.length && !adding && <p className={`${card} text-charcoal/70`}>Aún no hay nada en tu agenda.</p>}
       {groups.map((g) => g.items.length > 0 && <section key={g.title}><h2 className="mb-2 font-serif text-xl">{g.title}</h2><ul className="space-y-2">{g.items.map(row)}</ul></section>)}
       {past.length > 0 && <details><summary className={`${btnGhost} cursor-pointer`}>Citas anteriores ({past.length})</summary><ul className="mt-2 space-y-2">{past.map(row)}</ul></details>}
