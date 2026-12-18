@@ -7,7 +7,7 @@ for (const s of STRATEGY) {
   assert.deepEqual([...slots].sort(), slots);
   for (const slot of slots) {
     const local = new Date(Date.parse(slot) - 5 * 3600000);
-    assert.ok((s.days as readonly number[]).includes(local.getUTCDay()));
+    assert.ok(s.days.includes(local.getUTCDay()));
     assert.equal(local.toISOString().slice(11,16), s.time);
   }
 }
