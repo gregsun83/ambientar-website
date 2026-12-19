@@ -1,4 +1,4 @@
-// Rendering on the Ryzen with FFmpeg: branded vertical/square/wide videos and carousel slides from Cecilia's own photos and clips.
+// Rendering on the dedicated i7 with FFmpeg: branded vertical/square/wide videos and carousel slides from Cecilia's own photos and clips.
 // Photos are shown complete over a soft blurred copy of themselves, so the architecture is never cropped or altered.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +8,9 @@ export const FORMATS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
 const FONT_SERIF = process.env.AMBIENTAR_FONT_SERIF || "C:/Windows/Fonts/georgia.ttf";
 const FONT_SANS = process.env.AMBIENTAR_FONT_SANS || "C:/Windows/Fonts/segoeui.ttf";
-const INK = "0x23261f", PAPER = "0xf5f2ea", SAGE = "0x9aa58a";
+const profile = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
+const ffColor = (hex) => `0x${hex.slice(1)}`;
+const INK = ffColor(profile.palette[0].hex), PAPER = ffColor(profile.palette[4].hex), SAGE = ffColor(profile.palette[1].hex);
 const PHOTO_S = 3.6, END_S = 2.8, FADE = 0.6, CLIP_MAX = 6;
 
 export const run = (cmd, args, cwd, timeout = 15 * 60_000) => new Promise((ok, no) =>
