@@ -37,6 +37,12 @@ export function wrap(text, width) {
   }
   return lines.join("\n");
 }
+const PRESETS = {
+  editorial: { font: "serif", titleY: "h*0.80-text_h", accent: PAPER },
+  technical: { font: "sans", titleY: "h*0.74-text_h", accent: ffColor(profile.palette[2].hex) },
+  material: { font: "serif", titleY: "h*0.76-text_h", accent: ffColor(profile.palette[5].hex) },
+};
+const presetFor = (id) => Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS.editorial;
 let textN = 0;
 function text(dir, value, { font = "serif", size, color = "white", x = "(w-text_w)/2", y, box = true, width = 26 }) {
   const name = `t${++textN}.txt`;
@@ -103,7 +109,7 @@ export async function renderVideo(dir, items, o, onProgress = () => {}) {
   for (const [i, s] of segments.entries()) {
     onProgress(10 + Math.round((60 * i) / segments.length), `Preparando escena ${i + 1} de ${segments.length}`);
     const layers = brand(dir, W, H, { conceptual: o.conceptual, label: o.beforeAfter ? (i === 0 ? "ANTES" : i === segments.length - 1 ? "DESPUÉS" : "") : "" });
-    if (i === 0 && o.title) layers.push(text(dir, o.title, { size: Math.round(64 * u), y: `h*0.70-text_h`, width: 24 }));
+    if (i === 0 && o.title) { const p = presetFor(o.template); layers.push(text(dir, o.title, { font: p.font, color: p.accent, size: Math.round(64 * u), y: `h*0.70-text_h`, width: 24 })); }
     if (i === 0 && o.subtitle && !voice.cues.length) layers.push(text(dir, o.subtitle, { font: "sans", size: Math.round(38 * u), y: "h*0.73", width: 34 }));
     // a gentle push-in on photos; clips keep their own movement
     const zoom = s.video ? "" : `,scale=${W * 2}:${H * 2},zoompan=z='1+0.05*on/${Math.round(s.seconds * 30)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=30`;
@@ -154,11 +160,14 @@ export async function renderVideo(dir, items, o, onProgress = () => {}) {
 export async function renderCarousel(dir, items, o, onProgress = () => {}) {
   const [W, H] = FORMATS[o.format] ?? FORMATS["4:5"], u = unit(W, H), files = [];
   prepareFonts(dir);
+  const preset = presetFor(o.template);
   const shots = items.slice(0, 9);                       // Instagram carousels hold 10: nine photos and the closing slide
   for (const [i, it] of shots.entries()) {
     onProgress(10 + Math.round((70 * i) / shots.length), `Diapositiva ${i + 1} de ${shots.length + 1}`);
     const layers = brand(dir, W, H, { conceptual: o.conceptual, label: o.beforeAfter ? (i === 0 ? "ANTES" : i === shots.length - 1 ? "DESPUÉS" : "") : "" });
-    if (i === 0 && o.title) layers.push(text(dir, o.title, { size: Math.round(62 * u), y: "h*0.80-text_h", width: 24 }));
+    const slideText = String(o.slideTexts || "").split(/\r?\n/)[i]?.trim().slice(0, 120);
+    const heading = i === 0 ? (o.title || slideText) : slideText;
+    if (heading) layers.push(text(dir, heading, { font: preset.font, color: preset.accent, size: Math.round(62 * u), y: preset.titleY, width: 24 }));
     if (i === 0 && o.subtitle) layers.push(text(dir, o.subtitle, { font: "sans", size: Math.round(36 * u), y: "h*0.83", width: 36 }));
     const name = `slide-${i + 1}.jpg`;
     await run("ffmpeg", ["-y", "-v", "error", "-i", it.path, "-filter_complex", `[0:v]${frame(W, H)},${layers.join(",")}[v]`, "-map", "[v]", "-frames:v", "1", "-q:v", "3", name], dir);
