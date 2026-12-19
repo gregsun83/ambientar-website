@@ -28,9 +28,9 @@ export function StudioView() {
   if (!state) return <Loading />;
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border border-warmGray/50 bg-parchment p-5">
+      <header className="rounded-2xl border border-warmGray/50 p-5" style={{ backgroundColor: brand.palette[3].hex }}>
         <p className="mb-1 text-xs font-medium tracking-[0.25em] text-forest">AMBIENTAR · ESTUDIO</p>
-        <h1 className="font-serif text-3xl">Crear contenido</h1>
+        <h1 className="font-display text-3xl">Crear contenido</h1>
         <p className="text-charcoal/70">Tus fotos y tus palabras; el equipo de la oficina arma las piezas.</p>
       </header>
       {state.error && <p role="alert" className="rounded-xl bg-amber-100 p-4 text-sm" data-testid="studio-error">{state.error}</p>}

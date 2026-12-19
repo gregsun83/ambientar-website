@@ -1,7 +1,7 @@
 {
   "name": "AMBIENTAR",
-  "status": "provisional",
-  "source": "Paleta del sitio Ambientar y moodboard compartido por Cecilia. Arena y terracota son acentos aproximados del moodboard.",
+  "status": "client-reference-2026",
+  "source": "Brand kit 2026 compartido por Cecilia. La muestra rosa lleva el código #BCB5AC en la referencia; el tono visual rosa requiere confirmar su código.",
   "palette": [
     {
       "name": "Carbón",
@@ -16,24 +16,32 @@
       "hex": "#90B488"
     },
     {
-      "name": "Piedra",
-      "hex": "#BCB5AC"
+      "name": "Arena",
+      "hex": "#D8D1C7"
     },
     {
       "name": "Papel",
       "hex": "#F5F3EE"
     },
     {
-      "name": "Terracota suave",
-      "hex": "#996E70"
+      "name": "Piedra",
+      "hex": "#BCB5AC"
+    },
+    {
+      "name": "Rosa de referencia",
+      "hex": "#996E70",
+      "approximate": true
     }
   ],
   "typography": {
-    "heading": "Cormorant Garamond",
-    "body": "Inter",
-    "note": "Tipografías del sitio web. Confirmar las fuentes exactas de Canva; el render usa fuentes locales configurables."
+    "heading": "Comfortaa",
+    "subtitle": "Balgin",
+    "accent": "Beauty Salon",
+    "body": "Akzentica",
+    "quote": "Akzentica Italic",
+    "note": "Fuentes indicadas en el kit de Cecilia. Se necesitan archivos con licencia para reproducirlas exactamente en el equipo de medios."
   },
-  "artDirection": "Arquitectura tropical sostenible, materiales naturales, vegetación, luz cálida, composición editorial limpia y fotos reales del estudio.",
+  "artDirection": "Servicio integral de arquitectura con conciencia social y ambiental. Elegancia, confort, confianza, responsabilidad, armonía y sostenibilidad. Usar composición limpia, fotos reales y acentos manuscritos discretos.",
   "templates": [
     {
       "id": "editorial",

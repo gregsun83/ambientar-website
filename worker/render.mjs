@@ -6,8 +6,22 @@ import path from "node:path";
 
 export const FORMATS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
-const FONT_SERIF = process.env.AMBIENTAR_FONT_SERIF || "C:/Windows/Fonts/georgia.ttf";
-const FONT_SANS = process.env.AMBIENTAR_FONT_SANS || "C:/Windows/Fonts/segoeui.ttf";
+// Prefer the client's locally installed licensed brand fonts. Windows fonts are fallbacks.
+function localFont(env, names, fallback) {
+  if (process.env[env] && fs.existsSync(process.env[env])) return process.env[env];
+  const dirs = ["C:/Windows/Fonts", path.join(process.env.LOCALAPPDATA || "", "Microsoft/Windows/Fonts")];
+  for (const dir of dirs) {
+    try {
+      const match = fs.readdirSync(dir).find(f => names.some(n => f.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(n)) && /[.](ttf|otf)$/i.test(f));
+      if (match) return path.join(dir, match);
+    } catch { /* optional font directory */ }
+  }
+  return fallback;
+}
+const FONT_SERIF = localFont("AMBIENTAR_FONT_SERIF", ["comfortaa"], "C:/Windows/Fonts/georgia.ttf");
+const FONT_SANS = localFont("AMBIENTAR_FONT_SANS", ["akzentica", "axzentica"], "C:/Windows/Fonts/segoeui.ttf");
+const FONT_SUBTITLE = localFont("AMBIENTAR_FONT_SUBTITLE", ["balgin"], FONT_SANS);
+const FONT_ACCENT = localFont("AMBIENTAR_FONT_ACCENT", ["beautysalon"], FONT_SERIF);
 const profile = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
 const ffColor = (hex) => `0x${hex.slice(1)}`;
 const INK = ffColor(profile.palette[0].hex), PAPER = ffColor(profile.palette[4].hex), SAGE = ffColor(profile.palette[1].hex);
@@ -27,6 +41,8 @@ export async function encoder() {
 function prepareFonts(dir) {
   fs.copyFileSync(FONT_SERIF, path.join(dir, "serif.ttf"));
   fs.copyFileSync(FONT_SANS, path.join(dir, "sans.ttf"));
+  fs.copyFileSync(FONT_SUBTITLE, path.join(dir, "subtitle.ttf"));
+  fs.copyFileSync(FONT_ACCENT, path.join(dir, "accent.ttf"));
 }
 /** Wrap to a width in characters; text goes through a file so no quoting or escaping is needed. */
 export function wrap(text, width) {
@@ -40,7 +56,7 @@ export function wrap(text, width) {
 const PRESETS = {
   editorial: { font: "serif", titleY: "h*0.80-text_h", accent: PAPER },
   technical: { font: "sans", titleY: "h*0.74-text_h", accent: ffColor(profile.palette[2].hex) },
-  material: { font: "serif", titleY: "h*0.76-text_h", accent: ffColor(profile.palette[5].hex) },
+  material: { font: "serif", titleY: "h*0.76-text_h", accent: "0xE5D2D3" },
 };
 const presetFor = (id) => Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS.editorial;
 let textN = 0;
@@ -48,7 +64,7 @@ function text(dir, value, { font = "serif", size, color = "white", x = "(w-text_
   const name = `t${++textN}.txt`;
   fs.writeFileSync(path.join(dir, name), wrap(value, width));
   return `drawtext=fontfile=${font}.ttf:textfile=${name}:expansion=none:fontsize=${size}:fontcolor=${color}:line_spacing=${Math.round(size * 0.3)}:text_align=C:x=${x}:y=${y}` +
-    (box ? `:box=1:boxcolor=${INK}@0.62:boxborderw=${Math.round(size * 0.45)}` : "");
+    (box ? `:box=1:boxcolor=${INK}@0.92:boxborderw=${Math.round(size * 0.45)}` : "");
 }
 const frame = (W, H) => `split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:2,eq=brightness=-0.12[bg];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1`;
 const unit = (W, H) => Math.min(W, H) / 1080;
@@ -64,7 +80,7 @@ function endCard(dir, W, H, cta) {
   const u = unit(W, H);
   return [
     text(dir, "AMBIENTAR", { size: Math.round(96 * u), color: INK, y: "h/2-text_h-30", box: false }),
-    text(dir, "Arquitectura sostenible · Panamá", { font: "sans", size: Math.round(36 * u), color: INK, y: "h/2+20", box: false, width: 40 }),
+    text(dir, "Arquitectura sostenible · Panamá", { font: "subtitle", size: Math.round(36 * u), color: INK, y: "h/2+20", box: false, width: 40 }),
     text(dir, cta || "Escríbenos para una consulta", { font: "sans", size: Math.round(38 * u), color: PAPER, y: `h/2+${Math.round(150 * u)}`, width: 30 }),
   ];
 }
