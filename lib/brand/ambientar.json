@@ -1,0 +1,37 @@
+{
+  "name": "AMBIENTAR",
+  "status": "provisional",
+  "source": "Mood board shared by Cecilia, December 2026. Colors estimated visually.",
+  "palette": [
+    {
+      "name": "Carbón",
+      "hex": "#292D29"
+    },
+    {
+      "name": "Verde oliva",
+      "hex": "#668352"
+    },
+    {
+      "name": "Verde salvia",
+      "hex": "#8EAF87"
+    },
+    {
+      "name": "Piedra",
+      "hex": "#BDB5AE"
+    },
+    {
+      "name": "Arena",
+      "hex": "#D6CEC5"
+    },
+    {
+      "name": "Terracota suave",
+      "hex": "#996E70"
+    }
+  ],
+  "typography": {
+    "heading": "Georgia",
+    "body": "Segoe UI",
+    "note": "Fuentes provisionales. Confirmar nombres y licencias de Canva."
+  },
+  "artDirection": "Arquitectura tropical sostenible, materiales naturales, vegetación, luz cálida, composición editorial limpia y fotos reales del estudio."
+}
