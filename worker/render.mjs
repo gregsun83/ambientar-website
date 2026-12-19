@@ -12,7 +12,7 @@ function localFont(env, names, fallback) {
   const dirs = ["C:/Windows/Fonts", path.join(process.env.LOCALAPPDATA || "", "Microsoft/Windows/Fonts")];
   for (const dir of dirs) {
     try {
-      const match = fs.readdirSync(dir).find(f => names.some(n => f.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(n)) && /\\.(ttf|otf)$/i.test(f));
+      const match = fs.readdirSync(dir).find(f => names.some(n => f.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(n)) && /[.](ttf|otf)$/i.test(f));
       if (match) return path.join(dir, match);
     } catch { /* optional font directory */ }
   }
@@ -20,6 +20,8 @@ function localFont(env, names, fallback) {
 }
 const FONT_SERIF = localFont("AMBIENTAR_FONT_SERIF", ["comfortaa"], "C:/Windows/Fonts/georgia.ttf");
 const FONT_SANS = localFont("AMBIENTAR_FONT_SANS", ["akzentica", "axzentica"], "C:/Windows/Fonts/segoeui.ttf");
+const FONT_SUBTITLE = localFont("AMBIENTAR_FONT_SUBTITLE", ["balgin"], FONT_SANS);
+const FONT_ACCENT = localFont("AMBIENTAR_FONT_ACCENT", ["beautysalon"], FONT_SERIF);
 const profile = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
 const ffColor = (hex) => `0x${hex.slice(1)}`;
 const INK = ffColor(profile.palette[0].hex), PAPER = ffColor(profile.palette[4].hex), SAGE = ffColor(profile.palette[1].hex);
@@ -39,6 +41,8 @@ export async function encoder() {
 function prepareFonts(dir) {
   fs.copyFileSync(FONT_SERIF, path.join(dir, "serif.ttf"));
   fs.copyFileSync(FONT_SANS, path.join(dir, "sans.ttf"));
+  fs.copyFileSync(FONT_SUBTITLE, path.join(dir, "subtitle.ttf"));
+  fs.copyFileSync(FONT_ACCENT, path.join(dir, "accent.ttf"));
 }
 /** Wrap to a width in characters; text goes through a file so no quoting or escaping is needed. */
 export function wrap(text, width) {
@@ -76,7 +80,7 @@ function endCard(dir, W, H, cta) {
   const u = unit(W, H);
   return [
     text(dir, "AMBIENTAR", { size: Math.round(96 * u), color: INK, y: "h/2-text_h-30", box: false }),
-    text(dir, "Arquitectura sostenible · Panamá", { font: "sans", size: Math.round(36 * u), color: INK, y: "h/2+20", box: false, width: 40 }),
+    text(dir, "Arquitectura sostenible · Panamá", { font: "subtitle", size: Math.round(36 * u), color: INK, y: "h/2+20", box: false, width: 40 }),
     text(dir, cta || "Escríbenos para una consulta", { font: "sans", size: Math.round(38 * u), color: PAPER, y: `h/2+${Math.round(150 * u)}`, width: 30 }),
   ];
 }
