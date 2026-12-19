@@ -8,6 +8,8 @@ import { PROJECT_TYPES } from "@/lib/dash/types";
 import { studioPost, uploadFile, useStudio, type Job, type Piece, type StudioState } from "@/lib/studio/client";
 import { Field, Loading, Pill, btn, btnGhost, card, input } from "./ui";
 import { StrategyView } from "./StrategyView";
+import { BrandView } from "./BrandView";
+import brand from "@/lib/brand/ambientar.json";
 
 type Mode = "reel" | "carousel" | "captions" | "campaign";
 const MODES: { id: Mode; title: string; text: string }[] = [
@@ -26,13 +28,15 @@ export function StudioView() {
   if (!state) return <Loading />;
   return (
     <div className="space-y-5">
-      <header>
+      <header className="rounded-2xl border border-warmGray/50 bg-parchment p-5">
+        <p className="mb-1 text-xs font-medium tracking-[0.25em] text-forest">AMBIENTAR · ESTUDIO</p>
         <h1 className="font-serif text-3xl">Crear contenido</h1>
         <p className="text-charcoal/70">Tus fotos y tus palabras; el equipo de la oficina arma las piezas.</p>
       </header>
       {state.error && <p role="alert" className="rounded-xl bg-amber-100 p-4 text-sm" data-testid="studio-error">{state.error}</p>}
       {state.installed && !state.error && !state.worker?.online && <p className="rounded-xl bg-amber-100 p-4 text-sm" data-testid="worker-offline">
         <strong>El equipo que prepara el contenido está apagado.</strong> Puedes pedir lo que quieras: queda en espera y se hace solo cuando se encienda.</p>}
+      <BrandView />
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-tour="studio-modes">
         {MODES.map((m) => <li key={m.id}><button type="button" onClick={() => router.push(`/dashboard/estudio?tipo=${m.id}`)} data-testid={`studio-${m.id}`} aria-pressed={mode === m.id}
           className={`flex h-full min-h-28 w-full flex-col rounded-2xl border p-4 text-left ${mode === m.id ? "border-charcoal bg-charcoal text-offwhite" : "border-warmGray/50 bg-white hover:border-olive"}`}>
@@ -54,6 +58,7 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
   const [files, setFiles] = useState<string[]>([]);
   const [project, setProject] = useState(""), [title, setTitle] = useState(""), [brief, setBrief] = useState("");
   const [format, setFormat] = useState(mode === "carousel" ? "4:5" : "9:16");
+  const [template, setTemplate] = useState("editorial"), [slideTexts, setSlideTexts] = useState("");
   const [cta, setCta] = useState(""), [narration, setNarration] = useState("");
   const [music, setMusic] = useState(true), [beforeAfter, setBeforeAfter] = useState(false), [conceptual, setConceptual] = useState(false), [enhance, setEnhance] = useState(false);
   const [type, setType] = useState(""), [place, setPlace] = useState(""), [audience, setAudience] = useState(""), [goal, setGoal] = useState(""), [tone, setTone] = useState("");
@@ -79,7 +84,7 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
   async function send() {
     setBusy("Enviando…"); setError("");
     const common = { project, title };
-    const payload = visual ? { ...common, files, format, cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
+    const payload = visual ? { ...common, files, format, template, ...(mode === "carousel" ? { slideTexts } : {}), cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
       : { ...common, brief, type, place, audience, goal, tone, platforms, lang, ...(mode === "campaign" ? { count, startDate } : {}) };
     try { await studioPost({ op: "job_new", kind: mode, input: payload }); setSent(true); await reload(); }
     catch (e) { setError((e as Error).message); }
@@ -120,6 +125,14 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
             </ul>
           </>}
         </div>
+        <Field label="Plantilla de Ambientar" hint="La plantilla define el estilo de los títulos. Puedes usar tus propias fotos.">
+          <select className={input} value={template} onChange={e => setTemplate(e.target.value)}>
+            {brand.templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </Field>
+        {mode === "carousel" && <Field label="Texto de cada imagen (opcional)" hint="Escribe una línea por foto, en el mismo orden. Revisa el resultado antes de publicar.">
+          <textarea className={`${input} min-h-24`} value={slideTexts} maxLength={1200} onChange={e => setSlideTexts(e.target.value)} placeholder={"¿Qué es un análisis integral?\nRevisamos el terreno y sus condiciones"} />
+        </Field>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Forma"><select className={input} value={format} onChange={(e) => setFormat(e.target.value)} data-testid="studio-format">{FORMATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label="Mensaje final"><input className={input} value={cta} onChange={(e) => setCta(e.target.value)} maxLength={60} placeholder="Escríbenos para una consulta" /></Field>
