@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { encoder, probe, renderCarousel, renderVideo, run } from "./render.mjs";
-import { stop as stopLlm, writeCopy } from "./llm.mjs";
+import { stop as stopLlm, writeCopy, draftSlides } from "./llm.mjs";
 
 const file = path.join(os.homedir(), ".ambientar-worker.json");
 const conf = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
@@ -113,7 +113,12 @@ async function handle(job) {
       } else {
         const stills = items.filter((i) => !i.video);
         if (!stills.length) throw Object.assign(new Error("Se necesitan fotos para este pedido."), { final: true });
-        const slides = job.kind === "carousel" ? (await renderCarousel(dir, stills, input, report)).slides : stills.map((s) => s.path);
+        const options = { ...input };
+        if (job.kind === "carousel" && !String(options.slideTexts || "").trim() && String(options.slideBrief || "").trim()) {
+          await report(10, "Preparando textos del carrusel");
+          options.slideTexts = await draftSlides(options.slideBrief, Math.min(stills.length, 9));
+        }
+        const slides = job.kind === "carousel" ? (await renderCarousel(dir, stills, options, report)).slides : stills.map((s) => s.path);
         await report(88, "Subiendo las imágenes");
         for (const [i, s] of slides.entries()) files.push(await upload(job.id, s, `imagen-${i + 1}.jpg`, "image/jpeg", "slide"));
         engine = { render: "i7" };
