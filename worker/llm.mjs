@@ -61,8 +61,10 @@ export async function ask(system, user) {
   } finally { if (child) idle = setTimeout(stop, 3 * 60_000); }   // free the memory when nobody is asking
 }
 
+const brand = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
 const SYSTEM = `Eres la redactora de AMBIENTAR, estudio de arquitectura sostenible en Panamá (diseño, remodelación, permisos y acompañamiento en obra).
 Escribes en español claro de Panamá, cálido y profesional. Cuando se pida inglés, escribe inglés natural.
+Identidad editorial: ${brand.artDirection} Mantén un tono coherente con esta identidad.
 Reglas estrictas: usa SOLO los datos que te den. No inventes proyectos terminados, clientes, testimonios, precios, plazos, premios, medidas, resultados ni certificaciones.
 Si es una idea o visualización, no la presentes como obra construida. Responde SOLO con JSON válido.`;
 const PLATFORM_NOTES = {
