@@ -1,27 +1,27 @@
 {
   "name": "AMBIENTAR",
   "status": "provisional",
-  "source": "Mood board shared by Cecilia, December 2026. Colors estimated visually.",
+  "source": "Paleta del sitio Ambientar y moodboard compartido por Cecilia. Arena y terracota son acentos aproximados del moodboard.",
   "palette": [
     {
       "name": "Carbón",
-      "hex": "#292D29"
+      "hex": "#282A28"
     },
     {
       "name": "Verde oliva",
-      "hex": "#668352"
+      "hex": "#698453"
     },
     {
       "name": "Verde salvia",
-      "hex": "#8EAF87"
+      "hex": "#90B488"
     },
     {
       "name": "Piedra",
-      "hex": "#BDB5AE"
+      "hex": "#BCB5AC"
     },
     {
-      "name": "Arena",
-      "hex": "#D6CEC5"
+      "name": "Papel",
+      "hex": "#F5F3EE"
     },
     {
       "name": "Terracota suave",
@@ -29,9 +29,26 @@
     }
   ],
   "typography": {
-    "heading": "Georgia",
-    "body": "Segoe UI",
-    "note": "Fuentes provisionales. Confirmar nombres y licencias de Canva."
+    "heading": "Cormorant Garamond",
+    "body": "Inter",
+    "note": "Tipografías del sitio web. Confirmar las fuentes exactas de Canva; el render usa fuentes locales configurables."
   },
-  "artDirection": "Arquitectura tropical sostenible, materiales naturales, vegetación, luz cálida, composición editorial limpia y fotos reales del estudio."
+  "artDirection": "Arquitectura tropical sostenible, materiales naturales, vegetación, luz cálida, composición editorial limpia y fotos reales del estudio.",
+  "templates": [
+    {
+      "id": "editorial",
+      "name": "Editorial",
+      "description": "Título elegante y cierre de marca para proyectos."
+    },
+    {
+      "id": "technical",
+      "name": "Análisis de proyecto",
+      "description": "Enfoque en preguntas, proceso y detalles técnicos."
+    },
+    {
+      "id": "material",
+      "name": "Materiales y naturaleza",
+      "description": "Detalles de materiales y vegetación."
+    }
+  ]
 }
