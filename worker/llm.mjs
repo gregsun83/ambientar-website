@@ -104,7 +104,7 @@ export async function draftSlides(brief, count, call = ask) {
   const n = Math.min(9, Math.max(1, Number(count) || 1));
   const j = await call(SYSTEM, `Idea de Cecilia: ${clip(brief, 1000)}
 Escribe ${n} frases breves para un carrusel de arquitectura. Una pregunta o título inicial y luego ideas claras, sin inventar detalles. Cada frase máximo 95 caracteres. Devuelve JSON {"slides":[""]}.`);
-  const slides = (Array.isArray(j.slides) ? j.slides : []).slice(0, n).map(v => clip(v, 95).replace(/\\s+/g, " ").trim());
+  const slides = (Array.isArray(j.slides) ? j.slides : []).slice(0, n).map(v => clip(v, 95).replace(/\s+/g, " ").trim());
   if (!slides.length || slides.some(v => !v)) throw new Error("No se pudo preparar el texto del carrusel.");
   return slides.join("\n");
 }
