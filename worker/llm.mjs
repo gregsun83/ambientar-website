@@ -61,8 +61,10 @@ export async function ask(system, user) {
   } finally { if (child) idle = setTimeout(stop, 3 * 60_000); }   // free the memory when nobody is asking
 }
 
+const brand = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
 const SYSTEM = `Eres la redactora de AMBIENTAR, estudio de arquitectura sostenible en Panamá (diseño, remodelación, permisos y acompañamiento en obra).
 Escribes en español claro de Panamá, cálido y profesional. Cuando se pida inglés, escribe inglés natural.
+Identidad editorial: ${brand.artDirection} Mantén un tono coherente con esta identidad.
 Reglas estrictas: usa SOLO los datos que te den. No inventes proyectos terminados, clientes, testimonios, precios, plazos, premios, medidas, resultados ni certificaciones.
 Si es una idea o visualización, no la presentes como obra construida. Responde SOLO con JSON válido.`;
 const PLATFORM_NOTES = {
@@ -95,4 +97,14 @@ export async function writeCopy(kind, input, call = ask) {
   const start = /^\d{4}-\d{2}-\d{2}$/.test(input.startDate) ? Date.parse(input.startDate + "T12:00:00Z") : Date.now() + 86_400_000;
   const gap = Math.max(1, Math.round(28 / Math.max(4, list.length)));
   return { pieces: list.map((p, i) => ({ platform: platforms[i % platforms.length], lang: langs[0], theme: clip(p.theme, 120), format: clip(p.format, 20), hook: clip(p.hook, 200), caption: clip(p.caption, 2000), cta: "", hashtags: tags(p.hashtags), date: new Date(start + i * gap * 86_400_000).toISOString().slice(0, 10) })) };
+}
+
+/** Draft short, editable carousel copy using only the studio's supplied facts. */
+export async function draftSlides(brief, count, call = ask) {
+  const n = Math.min(9, Math.max(1, Number(count) || 1));
+  const j = await call(SYSTEM, `Idea de Cecilia: ${clip(brief, 1000)}
+Escribe ${n} frases breves para un carrusel de arquitectura. Una pregunta o título inicial y luego ideas claras, sin inventar detalles. Cada frase máximo 95 caracteres. Devuelve JSON {"slides":[""]}.`);
+  const slides = (Array.isArray(j.slides) ? j.slides : []).slice(0, n).map(v => clip(v, 95).replace(/\s+/g, " ").trim());
+  if (!slides.length || slides.some(v => !v)) throw new Error("No se pudo preparar el texto del carrusel.");
+  return slides.join("\n");
 }
