@@ -6,8 +6,20 @@ import path from "node:path";
 
 export const FORMATS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
-const FONT_SERIF = process.env.AMBIENTAR_FONT_SERIF || "C:/Windows/Fonts/georgia.ttf";
-const FONT_SANS = process.env.AMBIENTAR_FONT_SANS || "C:/Windows/Fonts/segoeui.ttf";
+// Prefer the client's locally installed licensed brand fonts. Windows fonts are fallbacks.
+function localFont(env, names, fallback) {
+  if (process.env[env] && fs.existsSync(process.env[env])) return process.env[env];
+  const dirs = ["C:/Windows/Fonts", path.join(process.env.LOCALAPPDATA || "", "Microsoft/Windows/Fonts")];
+  for (const dir of dirs) {
+    try {
+      const match = fs.readdirSync(dir).find(f => names.some(n => f.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(n)) && /\\.(ttf|otf)$/i.test(f));
+      if (match) return path.join(dir, match);
+    } catch { /* optional font directory */ }
+  }
+  return fallback;
+}
+const FONT_SERIF = localFont("AMBIENTAR_FONT_SERIF", ["comfortaa"], "C:/Windows/Fonts/georgia.ttf");
+const FONT_SANS = localFont("AMBIENTAR_FONT_SANS", ["akzentica", "axzentica"], "C:/Windows/Fonts/segoeui.ttf");
 const profile = JSON.parse(fs.readFileSync(new URL("../lib/brand/ambientar.json", import.meta.url), "utf8"));
 const ffColor = (hex) => `0x${hex.slice(1)}`;
 const INK = ffColor(profile.palette[0].hex), PAPER = ffColor(profile.palette[4].hex), SAGE = ffColor(profile.palette[1].hex);
@@ -40,7 +52,7 @@ export function wrap(text, width) {
 const PRESETS = {
   editorial: { font: "serif", titleY: "h*0.80-text_h", accent: PAPER },
   technical: { font: "sans", titleY: "h*0.74-text_h", accent: ffColor(profile.palette[2].hex) },
-  material: { font: "serif", titleY: "h*0.76-text_h", accent: ffColor(profile.palette[5].hex) },
+  material: { font: "serif", titleY: "h*0.76-text_h", accent: ffColor(profile.palette[6].hex) },
 };
 const presetFor = (id) => Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS.editorial;
 let textN = 0;
