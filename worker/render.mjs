@@ -56,7 +56,7 @@ export function wrap(text, width) {
 const PRESETS = {
   editorial: { font: "serif", titleY: "h*0.80-text_h", accent: PAPER },
   technical: { font: "sans", titleY: "h*0.74-text_h", accent: ffColor(profile.palette[2].hex) },
-  material: { font: "serif", titleY: "h*0.76-text_h", accent: ffColor(profile.palette[6].hex) },
+  material: { font: "serif", titleY: "h*0.76-text_h", accent: "0xE5D2D3" },
 };
 const presetFor = (id) => Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS.editorial;
 let textN = 0;
@@ -64,7 +64,7 @@ function text(dir, value, { font = "serif", size, color = "white", x = "(w-text_
   const name = `t${++textN}.txt`;
   fs.writeFileSync(path.join(dir, name), wrap(value, width));
   return `drawtext=fontfile=${font}.ttf:textfile=${name}:expansion=none:fontsize=${size}:fontcolor=${color}:line_spacing=${Math.round(size * 0.3)}:text_align=C:x=${x}:y=${y}` +
-    (box ? `:box=1:boxcolor=${INK}@0.62:boxborderw=${Math.round(size * 0.45)}` : "");
+    (box ? `:box=1:boxcolor=${INK}@0.92:boxborderw=${Math.round(size * 0.45)}` : "");
 }
 const frame = (W, H) => `split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:2,eq=brightness=-0.12[bg];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1`;
 const unit = (W, H) => Math.min(W, H) / 1080;
