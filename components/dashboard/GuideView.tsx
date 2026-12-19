@@ -9,6 +9,13 @@ const LESSONS = [
     "Conecta Buffer al panel y revisa el nombre de cada canal. Si falta alguno, actualiza los canales. YouTube requiere video.",
     "Si una red no aparece, revisa la conexión en Buffer antes de publicar."
   ] },
+  { title: "Tu identidad de marca y carrusel", href: "/dashboard/estudio?tipo=carousel", steps: [
+    "En Crear contenido abre Identidad visual de Ambientar para ver los colores y las fuentes de referencia de tu kit.",
+    "Elige Carrusel y selecciona una plantilla: Editorial, Análisis de proyecto o Materiales y naturaleza. Sube tus fotos en el orden deseado.",
+    "En Idea para el carrusel escribe, por ejemplo, ¿Qué es un análisis integral de proyectos? Si dejas vacío el texto de cada imagen, el estudio propone las frases.",
+    "Envía el pedido. En Tus pedidos revisa las imágenes y el texto. Materiales y naturaleza usa texto claro para facilitar la lectura.",
+    "Cuando te guste, toca Revisar y publicar. Elige tu cuenta, revisa el texto y selecciona cuándo programarlo. No se publica hasta que lo confirmes."
+  ] },
   { title: "Crea una pieza", href: "/dashboard/estudio", steps: [
     "En Crear contenido elige Video vertical o Carrusel. Escribe el nombre del proyecto y sube fotos o clips que puedas compartir.",
     "Elige el formato. Si muestras una propuesta sin construir, marca que son renders o ideas. Para antes y después, selecciona las imágenes en ese orden.",
