@@ -58,7 +58,7 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
   const [files, setFiles] = useState<string[]>([]);
   const [project, setProject] = useState(""), [title, setTitle] = useState(""), [brief, setBrief] = useState("");
   const [format, setFormat] = useState(mode === "carousel" ? "4:5" : "9:16");
-  const [template, setTemplate] = useState("editorial"), [slideTexts, setSlideTexts] = useState("");
+  const [template, setTemplate] = useState("editorial"), [slideTexts, setSlideTexts] = useState(""), [slideBrief, setSlideBrief] = useState("");
   const [cta, setCta] = useState(""), [narration, setNarration] = useState("");
   const [music, setMusic] = useState(true), [beforeAfter, setBeforeAfter] = useState(false), [conceptual, setConceptual] = useState(false), [enhance, setEnhance] = useState(false);
   const [type, setType] = useState(""), [place, setPlace] = useState(""), [audience, setAudience] = useState(""), [goal, setGoal] = useState(""), [tone, setTone] = useState("");
@@ -84,7 +84,7 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
   async function send() {
     setBusy("Enviando…"); setError("");
     const common = { project, title };
-    const payload = visual ? { ...common, files, format, template, ...(mode === "carousel" ? { slideTexts } : {}), cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
+    const payload = visual ? { ...common, files, format, template, ...(mode === "carousel" ? { slideTexts, slideBrief } : {}), cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
       : { ...common, brief, type, place, audience, goal, tone, platforms, lang, ...(mode === "campaign" ? { count, startDate } : {}) };
     try { await studioPost({ op: "job_new", kind: mode, input: payload }); setSent(true); await reload(); }
     catch (e) { setError((e as Error).message); }
@@ -130,6 +130,9 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
             {brand.templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
+        {mode === "carousel" && <Field label="Idea para el carrusel (opcional)" hint="Ej.: ¿Qué es un análisis integral de proyectos? Si dejas vacíos los textos de abajo, el estudio propone una frase por imagen.">
+          <textarea className={`${input} min-h-20`} value={slideBrief} maxLength={1000} onChange={e => setSlideBrief(e.target.value)} />
+        </Field>}
         {mode === "carousel" && <Field label="Texto de cada imagen (opcional)" hint="Escribe una línea por foto, en el mismo orden. Revisa el resultado antes de publicar.">
           <textarea className={`${input} min-h-24`} value={slideTexts} maxLength={1200} onChange={e => setSlideTexts(e.target.value)} placeholder={"¿Qué es un análisis integral?\nRevisamos el terreno y sus condiciones"} />
         </Field>}
