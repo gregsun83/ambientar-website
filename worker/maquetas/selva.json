@@ -1,0 +1,104 @@
+{
+  "landscape": "selva",
+  "seed": 713,
+  "brand": "AMBIENTAR",
+  "contact": "ambientarpanama.com",
+  "script": [
+    [
+      0.15,
+      3.5,
+      "¿Dónde pondrías tres cabañas en este terreno?"
+    ],
+    [
+      3.7,
+      7.3,
+      "Desde aquí, la mejor vista parece estar al otro lado."
+    ],
+    [
+      7.6,
+      11.3,
+      "Pero mira el camino. ¿Cómo cruzarías la quebrada con maletas?"
+    ],
+    [
+      11.65,
+      15.45,
+      "¿Y cuántas veces al día tendría que cruzarla el personal?"
+    ],
+    [
+      15.8,
+      19.55,
+      "Probemos algo. Movamos las tres cabañas a esta orilla."
+    ],
+    [
+      19.95,
+      23.4,
+      "Ahora un solo sendero las conecta con la entrada."
+    ],
+    [
+      23.8,
+      27.4,
+      "Y si las escalonamos, cada terraza mira hacia el bosque."
+    ],
+    [
+      27.8,
+      31.4,
+      "Queda otra pregunta. ¿Qué pasa cuando llueve fuerte?"
+    ],
+    [
+      31.7,
+      37.35,
+      "En Ambientar estudiamos el agua, los accesos, los costos y los permisos antes de diseñar."
+    ],
+    [
+      37.7,
+      41.7,
+      "¿Tienes un terreno? Escríbenos para evaluar tu proyecto."
+    ]
+  ],
+  "captions": [
+    [
+      "Tres cabañas.",
+      "¿Dónde las pondrías?"
+    ],
+    [
+      "Al otro lado de la quebrada",
+      "parece estar la mejor vista."
+    ],
+    [
+      "Pero ¿cómo cruzarías",
+      "con las maletas?"
+    ],
+    [
+      "¿Y cuántas veces al día",
+      "cruzaría el personal?"
+    ],
+    [
+      "Probemos con las tres",
+      "en esta orilla."
+    ],
+    [
+      "Un solo sendero conecta",
+      "la entrada y las cabañas."
+    ],
+    [
+      "Al escalonarlas, cada",
+      "terraza mira al bosque."
+    ],
+    [
+      "¿Qué pasa si sube",
+      "el nivel del agua?"
+    ],
+    [
+      "Antes de diseñar, estudiamos",
+      "el agua y los accesos."
+    ],
+    [
+      "También evaluamos",
+      "costos y permisos."
+    ],
+    [
+      "¿Tienes un terreno?",
+      "Evaluémoslo juntos."
+    ]
+  ]
+}

@@ -6,8 +6,8 @@ export interface OutFile { id: string; url: string; mime: string; name: string; 
 export interface Piece { platform: string; lang: string; hook?: string; caption: string; cta?: string; hashtags?: string[]; title?: string; script?: string; theme?: string; format?: string; date?: string }
 export interface Job {
   id: string; kind: "reel" | "carousel" | "captions" | "campaign" | "enhance"; status: "queued" | "running" | "done" | "failed" | "cancelled"; progress: number; message: string; createdAt: string;
-  input: { title?: string; project?: string; brief?: string; format?: string; files?: string[] };
-  output: { files?: OutFile[]; pieces?: Piece[]; engine?: { render?: string; narration?: boolean; upscaled?: { on: string }[] } } | null;
+  input: { title?: string; project?: string; brief?: string; format?: string; files?: string[]; template?: string; landscape?: "selva" | "playa" };
+  output: { files?: OutFile[]; pieces?: Piece[]; engine?: { render?: string; narration?: boolean; note?: string; upscaled?: { on: string }[] } } | null;
 }
 export interface Inquiry { id: string; name: string; contact: string; message: string; service: string; source: string; createdAt: string }
 export interface StudioState { installed: boolean; jobs: Job[]; files: StudioFile[]; inquiries: Inquiry[]; worker: { online: boolean; seenAt: string } | null; error?: string }

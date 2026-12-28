@@ -13,6 +13,9 @@ export const serviceOf = (target = ""): Service | undefined => SERVICES.find((s)
 /** A publication's photos or video, in order (stored space-separated). */
 export const mediaOf = (p: { imageUrl: string }) => p.imageUrl.split(/\s+/).filter(Boolean);
 export const isVideo = (url: string) => /\.(mp4|mov)$/i.test(url.split("?")[0]);
+// A video's cover travels with its link (…/id.mp4?portada=coverId), so drafts keep it without a database change.
+export const withCover = (video: string, cover?: string) => { const id = cover?.match(/([0-9a-f-]{36})\.jpg$/)?.[1]; return id ? `${video}?portada=${id}` : video; };
+export const coverOf = (url: string) => { const id = url.match(/[?&]portada=([0-9a-f-]{36})$/)?.[1]; return id ? `/api/media/${id}.jpg` : undefined; };
 /** Buffer's id for a publication that it accepted. */
 export const bufferId = (p: Post) => [...p.results].reverse().find((r) => r.ok && serviceOf(r.target))?.detail.match(/ID: ([A-Za-z0-9_-]+)/)?.[1];
 
