@@ -3,6 +3,7 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const FORMATS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 const OFFGRID = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
@@ -87,11 +88,11 @@ function endCard(dir, W, H, cta) {
 
 async function narrationTrack(dir, script) {
   const sentences = String(script).replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean).slice(0, 12) ?? [];
-  const py = `${OFFGRID}/post/venv/Scripts/python.exe`, cues = [];
+  const py = `${OFFGRID}/post/venv/Scripts/python.exe`, voz = fileURLToPath(new URL("./voz.py", import.meta.url)), cues = [];
   let at = 0.4;
   for (const [i, s] of sentences.entries()) {
     const wav = `v${i}.wav`;
-    await run(py, ["-I", `${OFFGRID}/tools/piper_say.py`, "es_MX-claude-high", wav, s], dir);
+    await run(py, ["-I", voz, wav, s], dir);
     const d = Number((await probe(path.join(dir, wav))).format.duration);
     cues.push({ wav, text: s, start: at, end: at + d });
     at += d + 0.25;

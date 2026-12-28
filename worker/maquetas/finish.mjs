@@ -9,15 +9,15 @@ const home = path.dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
 const quiet = { windowsHide: true, timeout: 5 * 60_000 };
 
-/** One Piper recording per scene, sped up at most 32 % to fit. Throws if the voice is missing or a sentence is too long. */
+/** One recording per scene (worker/voz.py), sped up at most 32 % to fit. Throws if the voice is missing or a sentence is too long. */
 export async function narrate(cfg, dir) {
   const og = process.env.OFFGRID_DIR || "F:/OFFGRID_AI";
-  const py = path.join(og, "post/venv/Scripts/python.exe"), script = path.join(og, "tools/piper_say.py");
-  if (!fs.existsSync(py) || !fs.existsSync(script)) throw new Error("piper no instalado");
+  const py = path.join(og, "post/venv/Scripts/python.exe"), script = path.join(home, "../voz.py");
+  if (!fs.existsSync(py) || !fs.existsSync(script)) throw new Error("voz no instalada");
   const voices = [];
   for (const [i, [start, end, text]] of cfg.script.entries()) {
     const wav = path.join(dir, `voz${i}.wav`);
-    await run(py, ["-I", script, "es_MX-claude-high", wav, text], { ...quiet, cwd: dir });
+    await run(py, ["-I", script, wav, text], { ...quiet, cwd: dir });
     const duration = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav], quiet)).stdout.trim());
     const rate = Math.max(1, duration / (end - start));
     if (!Number.isFinite(rate) || rate > 1.32) throw Object.assign(new Error(`frase ${i + 1} dura ${duration}s`), { spanish: `Acorta la narración de la escena ${i + 1}.` });
