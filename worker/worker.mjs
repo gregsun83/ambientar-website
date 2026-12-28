@@ -6,6 +6,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { encoder, probe, renderCarousel, renderVideo, run } from "./render.mjs";
 import { stop as stopLlm, writeCopy, draftSlides } from "./llm.mjs";
+import { renderSiteStudy } from "./maquetas/ambientar.mjs";
+import { MAQUETA_TEMPLATE } from "../lib/maqueta.mjs";
 
 const file = path.join(os.homedir(), ".ambientar-worker.json");
 const conf = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
@@ -86,6 +88,15 @@ async function handle(job) {
       await report(20, "Escribiendo textos en el equipo local");
       const out = await writeCopy(job.kind, input);
       await api("complete", { job: job.id, output: { ...out, engine: { text: "modelo local en i7" } } });
+    } else if (job.kind === "reel" && input.template === MAQUETA_TEMPLATE) {
+      const r = await renderSiteStudy(dir, input, report, log).catch((e) => {
+        log(`maqueta: ${e.message}`);
+        throw new Error("No se pudo crear la maqueta. Vuelve a intentarlo.");
+      });
+      if (fs.statSync(r.video).size > 83_886_080) throw Object.assign(new Error("El video salió demasiado pesado."), { final: true });
+      await report(88, "Subiendo el video");
+      const files = [await upload(job.id, r.video, "maqueta.mp4", "video/mp4", "video"), await upload(job.id, r.cover, "portada.jpg", "image/jpeg", "cover")];
+      await api("complete", { job: job.id, output: { files, engine: { render: "i7, procesador", seconds: r.seconds, size: `${r.width}x${r.height}`, narration: r.narrated, music: r.music, note: r.note } } });
     } else {
       const ids = (Array.isArray(input.files) ? input.files : []).slice(0, 20);
       if (!ids.length) throw Object.assign(new Error("El pedido no tiene fotos ni videos."), { final: true });

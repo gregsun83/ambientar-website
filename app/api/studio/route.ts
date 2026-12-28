@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/dash/guard";
+import { cleanMaqueta, MAQUETA_TEMPLATE } from "@/lib/maqueta.mjs";
 import { fileResponse, studio, type FileMeta } from "@/lib/studio/store";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ id: fileId });
     }
     if (op === "job_new") {
-      const input = b.input ?? {}, text = JSON.stringify(input);
+      let input = (b.input ?? {}) as Record<string, unknown>;
+      // the maqueta needs no uploads, so only its known, checked fields are stored
+      if (input.template === MAQUETA_TEMPLATE) {
+        if (b.kind !== "reel") return NextResponse.json({ error: "No se pudo crear el pedido." }, { status: 400 });
+        try { input = { ...cleanMaqueta(input), project: String(input.project ?? "").slice(0, 120), title: `Maqueta de ecoturismo · ${input.landscape === "playa" ? "Playa" : "Selva"}` }; }
+        catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+      }
+      const text = JSON.stringify(input);
       if (!KINDS.has(String(b.kind)) || text.length > 8000) return NextResponse.json({ error: "No se pudo crear el pedido." }, { status: 400 });
       const key = createHash("sha256").update(String(b.kind) + text).digest("hex");
       return NextResponse.json({ job: await studio(g.a, "job_new", { id: randomUUID(), kind: b.kind, key, input }) });

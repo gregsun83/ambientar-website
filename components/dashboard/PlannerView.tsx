@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { actions, applyServerState, useDash } from "@/lib/dash/store";
-import { bufferId, BUCKET_TITLE, fmtPanama, isVideo, mediaOf, postView, type Bucket } from "@/lib/dash/publishing";
+import { bufferId, BUCKET_TITLE, coverOf, fmtPanama, isVideo, mediaOf, postView, type Bucket } from "@/lib/dash/publishing";
 import type { DashState, Post } from "@/lib/dash/types";
 import { PublishWizard } from "./PublishWizard";
 import { DemoBadge, Loading, Pill, btn, btnGhost, card } from "./ui";
@@ -72,7 +72,7 @@ function Card({ p, v, open }: { p: Post; v: ReturnType<typeof postView>; open: (
   return (
     <article className={`${card} flex gap-4 !p-4`} data-testid="post-card" data-bucket={v.bucket}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={!first ? "/assets/brand/brand-moodboard.jpg" : isVideo(first) ? "/assets/brand/brand-moodboard.jpg" : first} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+      <img src={!first ? "/assets/brand/brand-moodboard.jpg" : isVideo(first) ? coverOf(first) ?? "/assets/brand/brand-moodboard.jpg" : first} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2"><Pill tone={v.tone}>{v.label}</Pill>{p.demo && <DemoBadge />}</div>
         <p className="mt-1 line-clamp-2 text-sm">{p.caption || p.title || "Sin texto"}</p>

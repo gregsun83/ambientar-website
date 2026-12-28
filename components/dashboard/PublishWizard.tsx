@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { actions, applyServerState, useDash, useMeta, useWorkspace } from "@/lib/dash/store";
 import { useAccounts } from "@/lib/dash/accounts-client";
 import { useBuffer } from "@/lib/dash/buffer-client";
-import { bufferTarget, fmtPanama, isVideo, mediaOf, panamaDate, panamaToday, serviceOf, suggestCaption, SERVICES, SERVICE_LABEL } from "@/lib/dash/publishing";
+import { bufferTarget, coverOf, fmtPanama, isVideo, mediaOf, panamaDate, panamaToday, serviceOf, suggestCaption, SERVICES, SERVICE_LABEL } from "@/lib/dash/publishing";
 import { PROJECT_TYPES, type DashState, type Post, type PostResult } from "@/lib/dash/types";
 import { Field, btn, btnGhost, card, input } from "./ui";
 
@@ -146,7 +146,7 @@ export function PublishWizard({ post, practice, preferSchedule, onExit }: { post
 
   const ready = [!!imageUrl, !!caption.trim() && caption.length <= LIMIT, true, !!chosen, !!chosen && (when === "now" || future)];
   const photo = media.length > 0 && <div className={media.length > 1 ? "flex snap-x gap-2 overflow-x-auto" : ""}>{media.map((m) => isVideo(m)
-    ? <video key={m} src={m} controls playsInline className="max-h-96 w-full rounded-xl bg-parchment" />
+    ? <video key={m} src={m} poster={coverOf(m)} controls playsInline className="max-h-96 w-full rounded-xl bg-parchment" />
     : /* eslint-disable-next-line @next/next/no-img-element */ <img key={m} src={m} alt="Foto elegida" className={`max-h-80 rounded-xl bg-parchment object-contain ${media.length > 1 ? "w-56 shrink-0 snap-start" : "w-full"}`} />)}</div>;
 
   if (done) return (

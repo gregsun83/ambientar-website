@@ -43,12 +43,14 @@ export async function POST(req: Request) {
     for (const u of urls) {
       const upload = await fetch("https://uploads.buffer.com/uploads/url", {method:"POST",redirect:"error", signal:AbortSignal.timeout(22000),
         headers:{Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"wait=15"},
-        body:JSON.stringify({url:u.href,metadata:{name:u.pathname.split("/").pop(),organizationId:account.org}})});
+        body:JSON.stringify({url:u.href,metadata:{filename:u.pathname.split("/").pop(),organizationId:account.org}})});
       const asset = await upload.json();
       const movie = isVideo(u.pathname);
       // a video may still be processing on Buffer's side; createPost decides
       if (!asset.id || asset.status === "failed" || (!movie && (upload.status !== 200 || asset.status === "processing"))) return fail("Buffer aún no pudo preparar el archivo. Intenta de nuevo en un minuto.", 422);
-      assets.push(movie ? { video: { id: asset.id } } : { image: { id: asset.id } });
+      // Buffer takes no cover image for a video, only the frame to use (Instagram reels and TikTok). Our cover is the frame at 1.2 s.
+      const frame = (service === "instagram" && body.story !== true) || service === "tiktok" ? { metadata: { thumbnailOffset: 1200 } } : {};
+      assets.push(movie ? { video: { id: asset.id, ...frame } } : { image: { id: asset.id } });
     }
   } catch { return fail("No se pudo subir el archivo a Buffer. No se publicó nada; puedes reintentar.", 502); }
 

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { actions } from "@/lib/dash/store";
-import { bufferTarget, SERVICES, SERVICE_LABEL, type Service } from "@/lib/dash/publishing";
+import { bufferTarget, withCover, SERVICES, SERVICE_LABEL, type Service } from "@/lib/dash/publishing";
 import { PROJECT_TYPES } from "@/lib/dash/types";
 import { studioPost, uploadFile, useStudio, type Job, type Piece, type StudioState } from "@/lib/studio/client";
 import { Field, Loading, Pill, btn, btnGhost, card, input } from "./ui";
 import { StrategyView } from "./StrategyView";
 import { BrandView } from "./BrandView";
+import { MaquetaFields, MAQUETA_CAPTION, defaultMaqueta, type Landscape } from "./MaquetaFields";
+import { cleanMaqueta, MAQUETA_TEMPLATE } from "@/lib/maqueta.mjs";
 import brand from "@/lib/brand/ambientar.json";
 
 type Mode = "reel" | "carousel" | "captions" | "campaign";
@@ -55,6 +57,9 @@ export function StudioView() {
 
 function Request({ mode, state, reload }: { mode: Mode; state: StudioState; reload: () => Promise<void> }) {
   const visual = mode === "reel" || mode === "carousel";
+  const [maqueta, setMaqueta] = useState(false), [landscape, setLandscape] = useState<Landscape>("selva");
+  const [texts, setTexts] = useState(defaultMaqueta), [narrate, setNarrate] = useState(false);
+  const isMaqueta = mode === "reel" && maqueta;
   const [files, setFiles] = useState<string[]>([]);
   const [project, setProject] = useState(""), [title, setTitle] = useState(""), [brief, setBrief] = useState("");
   const [format, setFormat] = useState(mode === "carousel" ? "4:5" : "9:16");
@@ -84,13 +89,16 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
   async function send() {
     setBusy("Enviando…"); setError("");
     const common = { project, title };
-    const payload = visual ? { ...common, files, format, template, ...(mode === "carousel" ? { slideTexts, slideBrief } : {}), cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
+    const payload = isMaqueta ? { project, template: MAQUETA_TEMPLATE, landscape, narrate, ...texts[landscape] } : visual ? { ...common, files, format, template, ...(mode === "carousel" ? { slideTexts, slideBrief } : {}), cta, beforeAfter, conceptual, enhance, ...(mode === "reel" ? { narration, music } : {}) }
       : { ...common, brief, type, place, audience, goal, tone, platforms, lang, ...(mode === "campaign" ? { count, startDate } : {}) };
-    try { await studioPost({ op: "job_new", kind: mode, input: payload }); setSent(true); await reload(); }
+    try {
+      if (isMaqueta) cleanMaqueta(payload);   // same check as the server, with a message that names the scene
+      await studioPost({ op: "job_new", kind: mode, input: payload }); setSent(true); await reload();
+    }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(""); }
   }
-  const ready = visual ? files.length > 0 : brief.trim().length > 10 && platforms.length > 0;
+  const ready = isMaqueta ? true : visual ? files.length > 0 : brief.trim().length > 10 && platforms.length > 0;
 
   if (sent) return <section className={`${card} space-y-3`} data-testid="studio-sent">
     <p className="font-serif text-xl">¡Pedido recibido!</p>
@@ -100,13 +108,18 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
 
   return (
     <section className={`${card} space-y-4`} data-testid="studio-form">
+      {mode === "reel" && <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de video">
+        {([[false, "Con mis fotos y videos"], [true, "Maqueta de ecoturismo"]] as const).map(([v, label]) => <button key={label} type="button" aria-pressed={maqueta === v} onClick={() => setMaqueta(v)} data-testid={v ? "reel-maqueta" : "reel-fotos"}
+          className={`min-h-14 rounded-xl border-2 px-3 text-sm font-medium ${maqueta === v ? "border-olive bg-sage/15" : "border-warmGray/50"}`}>{label}</button>)}
+      </div>}
+      {isMaqueta && <MaquetaFields landscape={landscape} setLandscape={setLandscape} text={texts[landscape]} setText={(t) => setTexts((all) => ({ ...all, [landscape]: t }))} narrate={narrate} setNarrate={setNarrate} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Proyecto"><input className={input} list="studio-projects" value={project} onChange={(e) => setProject(e.target.value)} placeholder="Ej.: Casa Boquete" data-testid="studio-project" />
           <datalist id="studio-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist></Field>
-        {visual && <Field label="Título que se verá"><input className={input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Ej.: Una casa que respira" data-testid="studio-title" /></Field>}
+        {visual && !isMaqueta && <Field label="Título que se verá"><input className={input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Ej.: Una casa que respira" data-testid="studio-title" /></Field>}
       </div>
 
-      {visual && <>
+      {visual && !isMaqueta && <>
         <div className="space-y-2">
           <label className={`${btn} w-full cursor-pointer`}>{busy || (mode === "reel" ? "Subir fotos y videos" : "Subir fotos")}
             <input type="file" className="sr-only" multiple accept={mode === "reel" ? "image/*,video/mp4,video/quicktime" : "image/*"} disabled={!!busy} data-testid="studio-file" onChange={(e) => { void add(e.target.files); e.target.value = ""; }} /></label>
@@ -172,7 +185,7 @@ function Request({ mode, state, reload }: { mode: Mode; state: StudioState; relo
       </>}
 
       {error && <p role="alert" className="rounded-xl bg-red-100 p-3 text-sm text-red-800">{error}</p>}
-      <button type="button" className={`${btn} w-full !min-h-14 text-base`} disabled={!ready || !!busy || !state.installed} onClick={send} data-testid="studio-send">{busy || (mode === "reel" ? "Crear video" : mode === "carousel" ? "Crear carrusel" : mode === "captions" ? "Escribir textos" : "Proponer campaña")}</button>
+      <button type="button" className={`${btn} w-full !min-h-14 text-base`} disabled={!ready || !!busy || !state.installed} onClick={send} data-testid="studio-send">{busy || (mode === "reel" ? (isMaqueta ? "Crear maqueta" : "Crear video") : mode === "carousel" ? "Crear carrusel" : mode === "captions" ? "Escribir textos" : "Proponer campaña")}</button>
     </section>
   );
 }
@@ -190,14 +203,26 @@ function JobCard({ job, reload }: { job: Job; reload: () => Promise<void> }) {
   const files = job.output?.files ?? [], pieces = job.output?.pieces ?? [];
   const video = files.find((f) => f.role === "video"), cover = files.find((f) => f.role === "cover"), slides = files.filter((f) => f.role === "slide");
   const [texts, setTexts] = useState<Record<number, string>>({});
-  const [caption, setCaption] = useState("");
+  const landscape = job.input.template === MAQUETA_TEMPLATE ? job.input.landscape : undefined;
+  const [caption, setCaption] = useState(landscape ? MAQUETA_CAPTION[landscape] : "");
+  const [draftId, setDraftId] = useState("");
+  const [saving, setSaving] = useState(false);
   const [net, setNet] = useState<Service>("instagram");
   const [note, setNote] = useState("");
   const act = async (op: string) => { await studioPost({ op, id: job.id }); await reload(); };
 
+  /** Saves the piece as a private draft: nothing is sent anywhere until Cecilia approves it. */
+  async function saveMedia() {
+    if (draftId) return draftId;
+    setSaving(true);
+    const id = await actions.savePost({ title: job.input.title || job.input.project || "Publicación", caption: caption || job.input.title || "", imageUrl: video ? withCover(video.url, cover?.url) : slides.slice(0, 10).map((f) => f.url).join(" "), targets: [bufferTarget(net)] });
+    setSaving(false);
+    if (id) setDraftId(id); else setNote("No se pudo crear la publicación.");
+    return id;
+  }
   async function publishMedia() {
-    const id = await actions.savePost({ title: job.input.title || job.input.project || "Publicación", caption: caption || job.input.title || "", imageUrl: (video ? [video] : slides.slice(0, 10)).map((f) => f.url).join(" "), targets: [bufferTarget(net)] });
-    if (id) router.push(`/dashboard/social?editar=${id}`); else setNote("No se pudo crear la publicación.");
+    const id = await saveMedia();
+    if (id) router.push(`/dashboard/social?editar=${id}`);
   }
   async function draft(p: Piece, i: number) {
     const text = texts[i] ?? fullText(p);
@@ -224,7 +249,8 @@ function JobCard({ job, reload }: { job: Job; reload: () => Promise<void> }) {
         <textarea className={`${input} min-h-20`} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Texto de la publicación (puedes pegar uno de «Textos»)" aria-label="Texto para publicar" />
         <div className="flex flex-col gap-2 sm:flex-row">
           <select className={input} value={net} onChange={(e) => setNet(e.target.value as Service)} aria-label="Red">{SERVICES.filter((s) => s !== "youtube" || video).map((s) => <option key={s} value={s}>{SERVICE_LABEL[s]}</option>)}</select>
-          <button type="button" className={`${btn} shrink-0`} onClick={publishMedia} data-testid="job-publish">Revisar y publicar</button>
+          <button type="button" className={`${btnGhost} shrink-0`} disabled={saving || !!draftId} onClick={saveMedia} data-testid="job-draft">{draftId ? "✓ Guardado en Borradores" : "Guardar borrador privado"}</button>
+          <button type="button" className={`${btn} shrink-0`} disabled={saving} onClick={publishMedia} data-testid="job-publish">Revisar y publicar</button>
         </div>
       </>}
       {pieces.map((p, i) => <div key={i} className="space-y-2 rounded-xl bg-parchment p-3" data-testid="job-piece">
@@ -236,6 +262,7 @@ function JobCard({ job, reload }: { job: Job; reload: () => Promise<void> }) {
       </div>)}
       {job.kind === "campaign" && pieces.length > 0 && <button type="button" className={`${btn} w-full`} onClick={async () => { for (let i = 0; i < pieces.length; i++) await draft(pieces[i], i); setNote(`${pieces.length} borradores guardados con su fecha. Míralos en el calendario.`); }}>Poner toda la campaña en el calendario</button>}
       {pieces.length > 0 && <p className="text-xs text-charcoal/60">Lo escribió la inteligencia artificial de la oficina: léelo antes de publicar, puede exagerar o equivocarse.</p>}
+      {job.output?.engine?.note && <p role="status" className="rounded-xl bg-amber-100 p-3 text-sm">{job.output.engine.note}</p>}
       {job.output?.engine?.render && <p className="text-xs text-charcoal/50">Hecho en: {job.output.engine.render}{job.output.engine.upscaled?.length ? ` · fotos mejoradas en ${job.output.engine.upscaled.map((u) => u.on).join(", ")}` : ""}</p>}
       {note && <p role="status" className="text-sm text-olive">{note} <Link className="underline" href="/dashboard/calendario">Calendario</Link></p>}
     </article>
