@@ -51,7 +51,7 @@ try {
   const done = (await call("/api/studio")).body.jobs.find((j) => j.id === job.id);
   ok(done?.status === "done", `the real worker rendered ${landscape} in ${Math.round((Date.now() - t0) / 1000)}s (${done?.status} ${done?.message})`);
   const video = done.output.files.find((f) => f.role === "video"), cover = done.output.files.find((f) => f.role === "cover");
-  ok(done.output.engine.narration === true && !done.output.engine.note, `narrated with the i7 Piper voice (note: "${done.output.engine.note}")`);
+  ok(done.output.engine.narration === true && !done.output.engine.note, `narrated with the i7 voice (note: "${done.output.engine.note}")`);
   const local = path.join(tmp, "maqueta.mp4");
   fs.writeFileSync(local, Buffer.from(await (await fetch(base + video.url)).arrayBuffer()));
   fs.writeFileSync(path.join(tmp, "portada.jpg"), Buffer.from(await (await fetch(base + cover.url)).arrayBuffer()));
